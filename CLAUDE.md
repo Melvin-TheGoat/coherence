@@ -7264,13 +7264,13 @@ nothing. `SessionBellTests` pins no clipping and silence at both ends.
 Every one of Otto's Block screens was walked with Aziz and each now has a
 paired "Not now" screen. All in `Coherence/Block/InterventionView.swift`.
 
-- **Every "Not now" lands on Otto's reply, then 5 / 10 / 30 min and a way
+- **Every "Not now" lands on Otto's reply, then 10 / 30 / 60 min (5 / 10 / 30 until 2026-11-20) and a way
   back to meditating.** The reply is per screen,
   `InterventionKind.notNowReply(_:)` in `Shared/Block/Interventions.swift`
   (Shared so it is testable), e.g. streak names the streak, friend names the
   friend, glow says it will cost him a little glow, waking Otto says "Okay,
   the day is early. Make sure to meditate later today." The default is
-  "Fine... how much time do you need?". `HowLongScreen.options = [5, 10, 30]`.
+  "Fine... how much time do you need?". `HowLongScreen.options = [10, 30, 60]`.
   Otto sits in his usual spot on it, frustrated (`OttoFrustratedSit`, new
   image set) or, on the gentler screens (waking Otto, affirmation, valley,
   ask why, bedtime), awake (`HowLongScreen.pose(after:)`).

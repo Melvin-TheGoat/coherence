@@ -353,7 +353,7 @@ private struct OttoLine: View {
 /// text before anything happens, so it reads as a conversation.
 ///
 /// "I'm busy" is not the end of it: he says once that a few minutes could
-/// help, then asks how long you need, 5, 10 or 30 minutes, which opens the
+/// help, then asks how long you need, 10, 30 or 60 minutes, which opens the
 /// held apps for that long (`doors.pass`), or "actually nvm", which goes to
 /// the + screen like every other "let's meditate".
 private struct TextThreadScene: View {
@@ -424,9 +424,9 @@ private struct TextThreadScene: View {
             ])
         case .howLong:
             options([
-                ("5 min", { open(5) }),
                 ("10 min", { open(10) }),
                 ("30 min", { open(30) }),
+                ("60 min", { open(60) }),
                 ("actually nvm, i'll meditate", { meditate("actually nvm, i'll meditate") }),
             ])
         }
@@ -857,7 +857,7 @@ private struct VoiceNoteScene: View {
 
 /// "Not now" after the note gets a second note, not the valley (Aziz,
 /// 2026-10-04): "slightly disappointed, but if you insist. -Otto", with
-/// frustrated Otto peeking in and the usual 5, 10, 30 and "let's meditate".
+/// frustrated Otto peeking in and the usual 10, 30, 60 and "let's meditate".
 private struct NoteHowLongScreen: View {
     @ObservedObject var block: BlockController
     let onMeditate: () -> Void
@@ -996,7 +996,7 @@ private struct FridgeNoteScene: View {
 }
 
 /// "Not now" after the sticky note: a second one, "Make sure to meditate
-/// later", over the usual 5, 10, 30 and "let's meditate" (Aziz, 2026-10-04).
+/// later", over the usual 10, 30, 60 and "let's meditate" (Aziz, 2026-10-04).
 private struct StickyHowLongScreen: View {
     @ObservedObject var block: BlockController
     let onMeditate: () -> Void
@@ -1045,7 +1045,7 @@ private struct StickyNote: View {
 }
 
 /// The usual answers to "Not now", for the note screens that keep their own
-/// look: 5, 10 or 30 min, each opening the apps at once, and "let's meditate".
+/// look: 10, 30 or 60 min, each opening the apps at once, and "let's meditate".
 private struct PassOptions: View {
     @ObservedObject var block: BlockController
     let onMeditate: () -> Void
@@ -1335,9 +1335,9 @@ private struct HowLongScreen: View {
     }
 
     /// One row, three choices, each opening the apps for that long at once
-    /// (Aziz, 2026-10-04: 5, 10, 30, matching the text thread; it was 10, 20,
-    /// 30 with a separate "Open my apps" button).
-    static let options = [5, 10, 30]
+    /// (Melvin, 2026-11-20: 10, 30, 60, matching the text thread; it was 5, 10,
+    /// 30, and before that 10, 20, 30 with a separate "Open my apps" button).
+    static let options = [10, 30, 60]
 
     // Otto put out by the "Not now" (Aziz, 2026-10-04): sitting, arms down,
     // a sideways look and a small frown, the drawing from
