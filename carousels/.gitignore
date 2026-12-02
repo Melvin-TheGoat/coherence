@@ -1,0 +1,11 @@
+# Secrets. Never commit this.
+.env
+
+# Generated output: images, captions, logs, and what has already been seen.
+out/
+logs/
+state/
+
+__pycache__/
+*.pyc
+.DS_Store
