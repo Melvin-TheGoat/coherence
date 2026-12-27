@@ -20,7 +20,7 @@ enum BlockWindow: Codable, Equatable, Hashable {
 }
 
 enum BlockerKind: String, Codable, CaseIterable {
-    case mindfulDay, mindfulMorning, windDown, focusHours, dailyLimit, custom
+    case mindfulDay, mindfulMorning, windDown, focusHours, dailyLimit, custom, earn
 
     /// What a blocker of this kind draws until somebody picks another.
     var defaultSymbol: String {
@@ -31,6 +31,7 @@ enum BlockerKind: String, Codable, CaseIterable {
         case .focusHours: return "briefcase.fill"
         case .dailyLimit: return "hourglass"
         case .custom: return "hand.raised.fill"
+        case .earn: return EarnCopy.symbol
         }
     }
 }
@@ -60,10 +61,13 @@ struct Blocker: Codable, Identifiable, Equatable {
     /// marked so it reads back as what was chosen rather than as "8 pm to
     /// midnight". nil on every blocker saved before it.
     var untilSession: Bool?
+    /// Earn screen time (`EarnTime.swift`): the apps are held until there is
+    /// earned time left, whatever the clock says. nil on every other blocker.
+    var earn: EarnRate?
 
     enum CodingKeys: String, CodingKey {
         case id, kind, name, isOn, weekdays, window
-        case dailyLimitMinutes, hasApps, createdAt, symbol, untilSession
+        case dailyLimitMinutes, hasApps, createdAt, symbol, untilSession, earn
     }
 
     /// The symbol to draw: the one picked, else the kind's.
@@ -94,6 +98,8 @@ struct Blocker: Codable, Identifiable, Equatable {
             return Blocker(kind: kind, name: "Daily limit", dailyLimitMinutes: 30)
         case .custom:
             return Blocker(kind: kind, name: "My blocker", window: .hours(start: 8 * 60, end: 12 * 60))
+        case .earn:
+            return Blocker(kind: kind, name: EarnCopy.name, earn: .standard)
         }
     }
 
@@ -156,6 +162,7 @@ struct Blocker: Codable, Identifiable, Equatable {
 
     /// "All day, every day", "6 to 10, weekdays": the line under its name.
     func scheduleLine(calendar: Calendar = .current) -> String {
+        if let earn { return EarnCopy.deal(earn) }
         let when: String
         switch window {
         case .allDay:
@@ -241,6 +248,10 @@ struct BlockState: Codable, Equatable {
     /// Taps on the shield's "Ask Otto", newest last.
     var asks: [Date] = []
     var limitHits: [BlockLimitHit] = []
+    /// Sessions counted toward screen time, and how much of it is used
+    /// (`EarnTime.swift`). The use is the monitor's own key.
+    var credits: [EarnCredit] = []
+    var earnUse: [EarnUse] = []
     /// Otto's screens shown lately, newest last, so he never repeats himself.
     var recentInterventions: [String] = []
     /// The default Mindful day was created once; deleting it does not bring
@@ -257,7 +268,7 @@ struct BlockState: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case blockers, passes, releases, asks, limitHits, recentInterventions
-        case seededDefault, lastInterventionAt, holdAll
+        case seededDefault, lastInterventionAt, holdAll, credits, earnUse
     }
 
     func blocker(_ id: UUID) -> Blocker? { blockers.first { $0.id == id } }
@@ -290,6 +301,8 @@ extension Blocker {
         if let v = try? c.decodeIfPresent(Date.self, forKey: .createdAt) { createdAt = v }
         symbol = try? c.decodeIfPresent(String.self, forKey: .symbol)
         untilSession = try? c.decodeIfPresent(Bool.self, forKey: .untilSession)
+        // Missing is not Earn, whatever the kind, for the same reason.
+        earn = try? c.decodeIfPresent(EarnRate.self, forKey: .earn)
     }
 
     /// Writes `dailyLimitMinutes` even when it is nil, so "no limit" is on
@@ -311,6 +324,7 @@ extension Blocker {
         try c.encode(createdAt, forKey: .createdAt)
         try c.encodeIfPresent(symbol, forKey: .symbol)
         try c.encodeIfPresent(untilSession, forKey: .untilSession)
+        try c.encodeIfPresent(earn, forKey: .earn)
     }
 }
 
@@ -327,6 +341,8 @@ extension BlockState {
         seededDefault = (try? c.decodeIfPresent(Bool.self, forKey: .seededDefault)) ?? !blockers.isEmpty
         lastInterventionAt = try? c.decodeIfPresent(Date.self, forKey: .lastInterventionAt)
         holdAll = (try? c.decodeIfPresent(Bool.self, forKey: .holdAll)) ?? false
+        credits = (try? c.decodeIfPresent([EarnCredit].self, forKey: .credits)) ?? []
+        earnUse = (try? c.decodeIfPresent([EarnUse].self, forKey: .earnUse)) ?? []
     }
 }
 
@@ -344,6 +360,12 @@ enum BlockRules {
         }
         guard blocker.isOn, blocker.hasApps,
               let window = blocker.openWindow(at: now, calendar: calendar) else { return false }
+        // Earned time decides, and a session adds to it rather than opening
+        // the day (`EarnTime.swift`).
+        if blocker.earn != nil {
+            if activePass(blocker.id, in: state, at: now) != nil { return false }
+            return earnedLeft(blocker, in: state, at: now, calendar: calendar) <= 0
+        }
         if blocker.dailyLimitMinutes != nil {
             let today = calendar.startOfDay(for: now)
             guard state.limitHits.contains(where: { $0.blockerID == blocker.id && $0.day == today })
@@ -439,6 +461,12 @@ enum BlockRules {
             }
             if opened { released.append(blocker.id) }
         }
+        // Counted even with no Earn blocker yet: one made this afternoon
+        // honours this morning's session. (An Earn blocker is released above
+        // as well, which is only what tells Otto's glow the day was answered.)
+        if recordCredit(endingAt: end, durationSec: durationSec, in: &state) {
+            released += state.blockers.filter { $0.earn != nil && !released.contains($0.id) }.map(\.id)
+        }
         return released
     }
 
@@ -461,11 +489,11 @@ enum BlockRules {
     @discardableResult
     static func forgetReleases(withoutSessionsEnding ends: [Date], since: Date,
                                in state: inout BlockState) -> Bool {
-        let before = state.releases.count
-        state.releases.removeAll { release in
-            release.at >= since && !ends.contains { abs($0.timeIntervalSince(release.at)) < 2 }
-        }
-        return state.releases.count != before
+        let gone = { (at: Date) in at >= since && !ends.contains { abs($0.timeIntervalSince(at)) < 2 } }
+        let before = state.releases.count + state.credits.count
+        state.releases.removeAll { gone($0.at) }
+        state.credits.removeAll { gone($0.end) }
+        return state.releases.count + state.credits.count != before
     }
 
     /// A daily limit ran out today.
@@ -505,6 +533,8 @@ enum BlockRules {
         state.releases.removeAll { $0.at < history }
         state.asks.removeAll { $0 < cutoff }
         state.limitHits.removeAll { $0.day < cutoff }
+        state.credits.removeAll { $0.end < cutoff }
+        state.earnUse.removeAll { $0.day < cutoff }
         if state.recentInterventions.count > 12 {
             state.recentInterventions.removeFirst(state.recentInterventions.count - 12)
         }

@@ -46,6 +46,7 @@ struct BlockerEditor: View {
     @State private var confirmDelete = false
     @State private var choice: BlockWhen
     @State private var hours: BlockHours
+    @State private var earn: EarnRate
     /// An OLD daily limit (the only survivor of the deleted All Day /
     /// Schedule / Daily Limit control) is kept as is until a `BlockWhen`
     /// choice is tapped, which drops it for good: this screen has no way
@@ -74,6 +75,7 @@ struct BlockerEditor: View {
         initialHours = BlockHours(original)
         _choice = State(initialValue: initialChoice)
         _hours = State(initialValue: initialHours)
+        _earn = State(initialValue: original.earn ?? .standard)
         _keepsLimit = State(initialValue: original.dailyLimitMinutes != nil)
     }
 
@@ -112,7 +114,7 @@ struct BlockerEditor: View {
                                 .accessibilityHint("This blocker's old daily limit. Pick a time below to replace it.")
                         }
 
-                        BlockWhenPicker(choice: whenChoice, hours: $hours)
+                        BlockWhenPicker(choice: whenChoice, hours: $hours, earn: $earn)
                     }
                 }
                 .padding(.horizontal, AppMetrics.screenPadding)
@@ -220,7 +222,7 @@ struct BlockerEditor: View {
 
     // MARK: - The schedule
 
-    /// Tapping any of the four choices drops a kept daily limit for good:
+    /// Tapping any of the choices drops a kept daily limit for good:
     /// there is no path back to one on this screen.
     private var whenChoice: Binding<BlockWhen> {
         Binding(get: { choice }, set: { choice = $0; keepsLimit = false })
@@ -239,7 +241,7 @@ struct BlockerEditor: View {
     private var appliedProblem: String? {
         guard !keepsLimit else { return nil }
         var probe = Blocker.preset(.custom)
-        probe.apply(choice, hours: hours)
+        probe.apply(choice, hours: hours, earn: earn)
         return probe.windowProblem
     }
 
@@ -305,8 +307,9 @@ struct BlockerEditor: View {
         // Only a schedule that was changed is written (a dropped daily limit
         // counts: tapping any choice is what drops it).
         let changed = choice != initialChoice || hours != initialHours
+            || (choice == .earn && earn != original.earn)
         if !keepsLimit && (changed || original.dailyLimitMinutes != nil) {
-            saved.apply(choice, hours: hours)
+            saved.apply(choice, hours: hours, earn: earn)
         }
         // A new blocker is named and symbolled after the choice, the way
         // onboarding's own Mindful day already is; an existing one keeps
@@ -315,7 +318,10 @@ struct BlockerEditor: View {
         // as "My hours" because its hours read as Custom).
         let presetAsIs = original.kind != .custom
             && saved.window == original.window && saved.weekdays == original.weekdays
-        if isNew && !presetAsIs {
+            && (saved.earn == nil) == (original.earn == nil)
+        // Becoming an Earn blocker, or stopping being one, renames it too: a
+        // card called "Earn screen time" that holds all day would be a lie.
+        if (isNew && !presetAsIs) || (saved.earn == nil) != (original.earn == nil) {
             saved.name = choice.blockerName
             saved.symbol = choice.icon
         }

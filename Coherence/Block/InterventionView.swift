@@ -1255,7 +1255,9 @@ private struct OneMinuteScene: View {
         let n = doors.shortest
         // Says the length again since 2026-10-27 (Melvin: "it should
         // specify somewhere"), now that it is one minute.
-        let line = BlockCopy.rule
+        let held = BlockController.shared.holding()
+        let earning = !held.isEmpty && held.allSatisfy { $0.earn != nil }
+        let line = earning ? EarnCopy.opens(held) + "." : BlockCopy.rule
         ValleyStage(pose: "OttoSit", line: line,
                     doors: InterventionDoors(canPass: doors.canPass, shortest: n,
                                              meditate: { doors.meditateFor(n) },

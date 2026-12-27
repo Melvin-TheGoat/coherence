@@ -292,6 +292,10 @@ struct ContentView: View {
             .animation(.easeOut(duration: 0.25), value: coordinator.receivingFromWatch)
             .animation(.easeOut(duration: 0.25), value: detailsFor)
         }
+        // The bar stays on the floor whatever the keyboard does. A keyboard
+        // inset that outlived its keyboard is the likeliest reason it was
+        // once seen floating too high (Melvin, 2026-11-18).
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .screenBackground()
         .fullScreenCover(item: Binding(
             get: { tourTab == nil && !holdAwards ? unlockQueue.first : nil },
@@ -561,6 +565,8 @@ struct ContentView: View {
             if ProcessInfo.processInfo.environment["PREVIEW_FOUNDERS_NOTE"] == "1", sheet == nil {
                 sheet = .foundersNote
             }
+            // PREVIEW_GUIDE=1 opens the guide.
+            if ProcessInfo.processInfo.environment["PREVIEW_GUIDE"] == "1", sheet == nil { sheet = .guide }
             // PREVIEW_SETTINGS=1 opens Settings, to review its rows (the
             // Sound card, 2026-10-09) without the gear.
             if ProcessInfo.processInfo.environment["PREVIEW_SETTINGS"] == "1", sheet == nil {
@@ -588,7 +594,10 @@ struct ContentView: View {
                                               // PREVIEW_COUNTED=Ana,Daniel: the "Counted for" line.
                                               countedFor: (ProcessInfo.processInfo.environment["PREVIEW_COUNTED"] ?? "")
                                                   .split(separator: ",").map(String.init),
-                                              weekDoneWith: weekDone))
+                                              weekDoneWith: weekDone,
+                                              // With PREVIEW_BLOCK=earn.
+                                              screenTimeEarned: BlockRules.earned(byWorth: 18 * 60, endingAt: Date(),
+                                                                                  in: block.state)))
             }
             // PREVIEW_AURA=<from>:<to> replays a landed session's glow on
             // Home, without waiting a day for a real one to earn it.
@@ -949,7 +958,10 @@ struct ContentView: View {
         }
         // Holding apps is the most useful thing he can say (Block, 2026-09-22).
         if FeatureFlags.block, !block.holding().isEmpty {
-            lines.append("I'm holding your apps. A short session and they're yours.")
+            let held = block.holding()
+            lines.append(held.allSatisfy { $0.earn != nil }
+                         ? "I'm holding your apps. Meditate with me to earn some time."
+                         : "I'm holding your apps. A short session and they're yours.")
         }
         // The Apple Watch, periodically (Aziz, 2026-09-30: "make sure otto
         // periodically reminds the people that they can use the apple
@@ -1425,7 +1437,9 @@ struct ContentView: View {
             // shared goal (Aziz, 2026-10-14).
             countedFor: community.countedFor(seconds: landed.durationSec, logged: landed.isLogged,
                                               startedAt: landed.startedAt),
-            weekDoneWith: weeksDone.map(\.partnerName))
+            weekDoneWith: weeksDone.map(\.partnerName),
+            screenTimeEarned: landed.isLogged || !FeatureFlags.block ? 0
+                : BlockRules.earned(byWorth: landed.durationSec, endingAt: landedEnd, in: block.state))
         if sheet == nil { sheet = .reward(reward) } else { pendingSheet = .reward(reward) }
     }
 

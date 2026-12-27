@@ -9,7 +9,11 @@ import SwiftUI
 /// draw `BlockWhenPicker` over this, so the two can never offer different
 /// things. It replaced the editor's All Day / Schedule / Daily Limit control.
 enum BlockWhen: Hashable, CaseIterable {
-    case allDay, mornings, weekdays, nightOwl, custom
+    case allDay, earn, mornings, weekdays, nightOwl, custom
+
+    /// What onboarding offers. Earn waits on the Block tab until it has run
+    /// on our own phones for a while (Melvin, 2026-12-27).
+    static let clockChoices: [BlockWhen] = [.allDay, .mornings, .weekdays, .nightOwl, .custom]
 
     /// Night owl's hours (Melvin, 2026-09-27): 6 pm until 6 am, every day,
     /// the evening scroll and the phone in bed. It runs past midnight, which
@@ -19,6 +23,7 @@ enum BlockWhen: Hashable, CaseIterable {
     var title: String {
         switch self {
         case .allDay: return "All day, until I meditate"
+        case .earn: return EarnCopy.name
         case .mornings: return "Mornings, 6 to 10"
         case .weekdays: return "Weekdays, 9 to 5"
         case .nightOwl: return "Night owl, 6 pm to 6 am"
@@ -29,6 +34,7 @@ enum BlockWhen: Hashable, CaseIterable {
     var icon: String {
         switch self {
         case .allDay: return BlockerKind.mindfulDay.defaultSymbol
+        case .earn: return EarnCopy.symbol
         case .mornings: return BlockerKind.mindfulMorning.defaultSymbol
         case .weekdays: return BlockerKind.focusHours.defaultSymbol
         case .nightOwl: return BlockerKind.windDown.defaultSymbol
@@ -41,6 +47,7 @@ enum BlockWhen: Hashable, CaseIterable {
     var blockerName: String {
         switch self {
         case .allDay: return "All day"
+        case .earn: return EarnCopy.name
         case .mornings: return "Mornings"
         case .weekdays: return "Work hours"
         case .nightOwl: return "Night owl"
@@ -51,6 +58,7 @@ enum BlockWhen: Hashable, CaseIterable {
     /// Which choice a saved blocker is. Anything with hours that are not one
     /// of the two presets reads as Custom, which shows those hours.
     static func of(_ blocker: Blocker) -> BlockWhen {
+        if blocker.earn != nil { return .earn }
         switch blocker.window {
         case .allDay:
             return blocker.weekdays == Set(1...7) ? .allDay : .custom
@@ -102,11 +110,12 @@ extension Blocker {
     /// Writes a choice onto the blocker. It always runs from the clock, never
     /// from a daily limit: picking any choice clears a limit the old editor
     /// may have set.
-    mutating func apply(_ when: BlockWhen, hours: BlockHours) {
+    mutating func apply(_ when: BlockWhen, hours: BlockHours, earn rate: EarnRate = .standard) {
         dailyLimitMinutes = nil
+        earn = when == .earn ? rate : nil
         untilSession = when == .custom && hours.untilMeditate ? true : nil
         switch when {
-        case .allDay:
+        case .allDay, .earn:
             window = .allDay
             weekdays = Set(1...7)
         case .mornings:
@@ -133,18 +142,24 @@ extension Blocker {
     }
 }
 
-/// The five choices as the onboarding's white plates, and under Custom the
+/// The choices as the onboarding's white plates, and under Custom the
 /// hours and the days.
 struct BlockWhenPicker: View {
     @Binding var choice: BlockWhen
     @Binding var hours: BlockHours
+    /// The deal for Earn screen time. nil leaves that choice out.
+    var earn: Binding<EarnRate>? = nil
 
     var body: some View {
         VStack(spacing: 10) {
-            ForEach(BlockWhen.allCases, id: \.self) { option in
+            ForEach(earn == nil ? BlockWhen.clockChoices : BlockWhen.allCases, id: \.self) { option in
                 OnboardingOption(label: option.title, icon: option.icon,
                                  selected: choice == option) {
                     withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) { choice = option }
+                }
+                if option == .earn, choice == .earn, let earn {
+                    EarnSentence(rate: earn)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
             if choice == .custom {

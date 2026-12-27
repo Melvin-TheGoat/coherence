@@ -94,6 +94,7 @@ struct SessionActiveView: View {
     /// the sit itself has to say it: one minute is what opens them since
     /// 2026-10-27 (`Blocker.sessionMinutes`). Read once, when the sit appears.
     @State private var holdsApps = false
+    @State private var opensLine: String?
     private static let opensAppsSec = Blocker.sessionMinutes * 60
     /// The few seconds after that minute, when the line comes back to say
     /// the apps will open.
@@ -149,7 +150,11 @@ struct SessionActiveView: View {
         }
         .onAppear {
             SitDimmer.dim()
-            holdsApps = FeatureFlags.block && !BlockController.shared.holding().isEmpty
+            let held = FeatureFlags.block ? BlockController.shared.holding() : []
+            opensLine = held.isEmpty ? nil : EarnCopy.opens(held)
+            // Earned time grows with every minute, so there is no moment
+            // it "opens": that line is for the other blockers.
+            holdsApps = held.contains { $0.earn == nil }
         }
         .onDisappear { SitDimmer.restore() }
     }
@@ -242,7 +247,7 @@ struct SessionActiveView: View {
     private var subhead: String {
         if finishing { return "Same time tomorrow?" }
         if opensAppsReached { return "Your apps open when you end" }
-        if holdsApps { return "\(BlockCopy.opensApps). Keep 808 open." }
+        if let opensLine { return "\(opensLine). Keep 808 open." }
         return "Keep 808 open to ensure you are meditating"
     }
 

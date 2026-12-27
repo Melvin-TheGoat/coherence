@@ -16,10 +16,23 @@ enum BlockSchedule {
     static let windowPrefix = "808.window."
     static let passPrefix = "808.pass."
     static let limitPrefix = "808.limit."
+    static let earnPrefix = "808.earn."
 
     static func windowName(_ id: UUID) -> DeviceActivityName { .init(windowPrefix + id.uuidString) }
     static func passName(_ id: UUID) -> DeviceActivityName { .init(passPrefix + id.uuidString) }
     static func limitEventName(_ id: UUID) -> DeviceActivityEvent.Name { .init(limitPrefix + id.uuidString) }
+
+    /// "808.earn.<blocker>.<minutes>", read back by the monitor.
+    static func earnEventName(_ id: UUID, _ minutes: Int) -> DeviceActivityEvent.Name {
+        .init("\(earnPrefix)\(id.uuidString).\(minutes)")
+    }
+
+    static func earnStep(_ raw: String) -> (id: UUID, minutes: Int)? {
+        guard raw.hasPrefix(earnPrefix) else { return nil }
+        let parts = raw.dropFirst(earnPrefix.count).split(separator: ".")
+        guard parts.count == 2, let id = UUID(uuidString: String(parts[0])), let minutes = Int(parts[1]) else { return nil }
+        return (id, minutes)
+    }
 
     /// Registers what changed and stops what is gone. Returns the names of
     /// blockers Screen Time refused, for the Block tab to say so.
@@ -59,9 +72,26 @@ enum BlockSchedule {
             if let minutes = blocker.dailyLimitMinutes {
                 events[limitEventName(blocker.id)] = limitEvent(for: blocker.id, minutes: minutes)
             }
+            if blocker.earn != nil {
+                events = earnEvents(for: blocker.id, steps: BlockRules.earnSteps)
+                // Screen Time counts from here, so what is already used today
+                // is written down first: its first step can fire at once.
+                let now = Date()
+                BlockStore.setEarnCount(EarnCount(day: Calendar.current.startOfDay(for: now),
+                                                  offset: BlockRules.usedMinutes(blocker.id, in: BlockStore.load(), at: now),
+                                                  since: now), for: blocker.id)
+            }
             center.stopMonitoring([name])
             do {
-                try center.startMonitoring(name, during: schedule, events: events)
+                do {
+                    try center.startMonitoring(name, during: schedule, events: events)
+                } catch where blocker.earn != nil {
+                    // Apple documents no limit on steps. A phone that has one
+                    // gets a shorter ladder rather than no blocker.
+                    NSLog("Block: the full earn ladder was refused: %@", String(describing: error))
+                    try center.startMonitoring(name, during: schedule,
+                                               events: earnEvents(for: blocker.id, steps: BlockRules.earnCoarseSteps))
+                }
                 signatures[key] = signature
             } catch {
                 NSLog("Block: could not schedule %@: %@", blocker.name, String(describing: error))
@@ -79,7 +109,31 @@ enum BlockSchedule {
     static func signature(_ blocker: Blocker) -> String {
         let picked = (try? JSONEncoder().encode(BlockStore.selection(for: blocker.id))) ?? Data()
         let digest = SHA256.hash(data: picked).map { String(format: "%02x", $0) }.joined()
+        // The deal and the cap are the rules' business: the steps are the same
+        // whatever they are, so changing them never restarts the count.
+        if blocker.earn != nil { return "earn|\(digest)" }
         return "\(blocker.window)|\(blocker.dailyLimitMinutes ?? -1)|\(digest)"
+    }
+
+    /// One wake per step of use over the picked apps, counted from when they
+    /// are registered. **Never the day's earlier use**: somebody who spent the
+    /// morning in an app and then sets this up has used none of what they earn.
+    private static func earnEvents(for id: UUID, steps: [Int]) -> [DeviceActivityEvent.Name: DeviceActivityEvent] {
+        let picked = BlockStore.selection(for: id)
+        var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+        for step in steps {
+            let threshold = DateComponents(hour: step / 60, minute: step % 60)
+            if #available(iOS 17.4, *) {
+                events[earnEventName(id, step)] = DeviceActivityEvent(
+                    applications: picked.applicationTokens, categories: picked.categoryTokens,
+                    webDomains: picked.webDomainTokens, threshold: threshold, includesPastActivity: false)
+            } else {
+                events[earnEventName(id, step)] = DeviceActivityEvent(
+                    applications: picked.applicationTokens, categories: picked.categoryTokens,
+                    webDomains: picked.webDomainTokens, threshold: threshold)
+            }
+        }
+        return events
     }
 
     /// The daily limit's threshold over the picked apps. From iOS 17.4 it

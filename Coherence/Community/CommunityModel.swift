@@ -1,4 +1,5 @@
 import Foundation
+import CloudKit
 import SwiftUI
 
 /// The Friends tab's state: one object the screens observe, over a
@@ -346,7 +347,7 @@ final class CommunityModel: ObservableObject {
                 unavailableReason = .noAccount
                 phase = .unavailable
             } else if profile == nil {
-                unavailableReason = .failed(Self.plain(error))
+                unavailableReason = .failed(Self.plain(error) ?? "Friends didn't finish loading. Tap Check again.")
                 phase = .unavailable
             } else {
                 phase = .ready
@@ -458,7 +459,7 @@ final class CommunityModel: ObservableObject {
         do {
             return try await store.isUsernameAvailable(handle) ? .available : .taken
         } catch {
-            return .failed(Self.plain(error))
+            return .failed(Self.plain(error) ?? "Couldn't check that name. Try again.")
         }
     }
 
@@ -937,8 +938,32 @@ final class CommunityModel: ObservableObject {
         }
     }
 
-    static func plain(_ error: Error) -> String {
+    /// The words for an alert, or nil when there is nothing to say.
+    ///
+    /// **A cancelled request is not a failure** (Melvin, 2026-12-27: "Couldn't
+    /// reach iCloud. Operation F322AC8F85FA57AE was cancelled"). iOS cancels
+    /// work when a screen goes or redraws; nobody asked for anything that
+    /// didn't happen. And iCloud's own error text is never shown: it is
+    /// written for developers. The real one goes to the log.
+    static func plain(_ error: Error) -> String? {
+        if isCancellation(error) { return nil }
         if let ce = error as? CommunityError { return ce.localizedDescription }
-        return "Couldn't reach iCloud. " + error.localizedDescription
+        NSLog("Friends: %@", String(describing: error))
+        if let ck = error as? CKError, [.networkUnavailable, .networkFailure].contains(ck.code) {
+            return "You look offline. Try again when you're connected."
+        }
+        if let url = error as? URLError, url.code == .notConnectedToInternet {
+            return "You look offline. Try again when you're connected."
+        }
+        return "Couldn't reach iCloud just now. Try again in a moment."
+    }
+
+    static func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let url = error as? URLError { return url.code == .cancelled }
+        guard let ck = error as? CKError else { return false }
+        if ck.code == .operationCancelled { return true }
+        guard ck.code == .partialFailure, let parts = ck.partialErrorsByItemID?.values, !parts.isEmpty else { return false }
+        return parts.allSatisfy { isCancellation($0) }
     }
 }

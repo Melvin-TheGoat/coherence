@@ -129,7 +129,7 @@ struct FriendsHomeView: View {
             .ignoresSafeArea(edges: .top)
             .modifier(NoTopEdgeHaze())
             .modifier(StatusBarScrim(height: top, threshold: 100))
-            .refreshable { await model.refresh() }
+            .modifier(ValleyRefreshable(top: top) { await model.refresh() })
             #if DEBUG
             // PREVIEW_FEED_SCROLL=<n> scrolls to the nth post; PREVIEW_POST=<n>
             // opens it. For screenshots without a finger.

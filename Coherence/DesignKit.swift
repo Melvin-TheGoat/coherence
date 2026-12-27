@@ -650,6 +650,18 @@ extension View {
             }
             .allowsHitTesting(false)
         }
+        // **Sky above the band, for a pull past the top** (Melvin,
+        // 2026-12-27: "theres a clear cut off from the sky to the background,
+        // like when you pull down to load in the friends screen"). The page
+        // behind is grass, so pulling down showed a slab of green over the
+        // sky. Drawn here so every band has it, as Home's always did; it
+        // rides with the band and nobody sees it until they pull.
+        .background(alignment: .top) {
+            DayLight.now.sky[0]
+                .frame(height: 1000)
+                .offset(y: -999)
+                .allowsHitTesting(false)
+        }
     }
 }
 

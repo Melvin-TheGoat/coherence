@@ -112,6 +112,7 @@ targets:
       - BlockExtensions/Monitor
       - BlockKit
       - Shared/Block/BlockModel.swift
+      - Shared/Block/EarnTime.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lockout.meditate808.monitor
@@ -130,6 +131,7 @@ targets:
       - BlockExtensions/Shield
       - BlockKit/BlockStore.swift
       - Shared/Block/BlockModel.swift
+      - Shared/Block/EarnTime.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lockout.meditate808.shield
@@ -148,6 +150,7 @@ targets:
       - BlockExtensions/ShieldAction
       - BlockKit/BlockStore.swift
       - Shared/Block/BlockModel.swift
+      - Shared/Block/EarnTime.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lockout.meditate808.shieldaction

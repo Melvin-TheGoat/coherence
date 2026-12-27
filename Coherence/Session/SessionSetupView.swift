@@ -397,8 +397,9 @@ struct SessionSetupView: View {
         // openings, while Block holds apps, he says what opens them
         // (2026-09-29); the sit screen says it as well.
         guard mentionsWatch else {
-            if FeatureFlags.block, !BlockController.shared.holding().isEmpty {
-                return "Ready when you are. \(BlockCopy.opensApps)."
+            let held = FeatureFlags.block ? BlockController.shared.holding() : []
+            if !held.isEmpty {
+                return "Ready when you are. \(EarnCopy.opens(held))."
             }
             return youtube
         }

@@ -44,6 +44,7 @@ final class BlockMonitor: DeviceActivityMonitor {
            let id = UUID(uuidString: String(raw.dropFirst(BlockSchedule.limitPrefix.count))) {
             BlockStore.appendLimitHit(id)
         }
+        if let step = BlockSchedule.earnStep(raw) { BlockStore.appendEarnUse(step.id, step: step.minutes) }
         BlockShields.reconcile()
     }
 }

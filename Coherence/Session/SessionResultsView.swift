@@ -165,7 +165,7 @@ struct SessionResultsView: View {
             .background(ValleyGround.meadow.ignoresSafeArea())
             // Once the band has scrolled away, meadow fades in behind the
             // clock so the cards never run under it bare.
-            .modifier(StatusBarScrim(height: proxy.safeAreaInsets.top + 12, threshold: 60))
+            .modifier(StatusBarScrim(height: proxy.safeAreaInsets.top + 12, threshold: 96))
             }
             // Leaving the unlocked first results is the moment of the offer.
             // It rode the reflection card's own onDisappear until that card

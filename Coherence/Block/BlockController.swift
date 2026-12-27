@@ -101,13 +101,28 @@ final class BlockController: ObservableObject {
         guard testMode else { return }
         state.releases.removeAll { now.timeIntervalSince($0.at) < 36 * 3600 }
         state.passes.removeAll { now.timeIntervalSince($0.start) < 36 * 3600 }
+        state.credits.removeAll { now.timeIntervalSince($0.end) < 36 * 3600 }
         commit(reschedule: false)
     }
 
     /// `PREVIEW_BLOCK=1` (simulator review) turns test mode on with Mindful
     /// day already set up and holding. `PREVIEW_BLOCK=empty` keeps the fresh
     /// state.
+    private static let previewsEarn = ProcessInfo.processInfo.environment["PREVIEW_BLOCK"]?.hasPrefix("earn") ?? false
+
     private func seedPreview() {
+        // `PREVIEW_BLOCK=earn`: an Earn blocker with 3 h earned and 1 h 10 min
+        // used, as the mockup draws it. `earnheld`: nothing earned yet.
+        if Self.previewsEarn, let preview = ProcessInfo.processInfo.environment["PREVIEW_BLOCK"] {
+            var earn = Blocker.preset(.earn)
+            earn.hasApps = true
+            earn.isOn = true
+            state.blockers = [earn]
+            state.credits = preview == "earn" ? [EarnCredit(end: Date(), seconds: 15 * 60)] : []
+            state.earnUse = preview == "earn"
+                ? [EarnUse(blockerID: earn.id, day: Calendar.current.startOfDay(for: Date()), minutes: 70)] : []
+            return
+        }
         guard let preview = ProcessInfo.processInfo.environment["PREVIEW_BLOCK"], preview != "empty",
               let i = state.blockers.firstIndex(where: { $0.kind == .mindfulDay }) else { return }
         state.blockers[i].hasApps = true
@@ -220,6 +235,7 @@ final class BlockController: ObservableObject {
     func delete(_ id: UUID) {
         state.blockers.removeAll { $0.id == id }
         BlockStore.removeSelection(for: id)
+        BlockStore.setEarnCount(nil, for: id)
         if authorized { ScreenTimeWork.run("lift a deleted blocker") { BlockShields.lift(id) } }
         commit(reschedule: true)
     }
@@ -297,6 +313,9 @@ final class BlockController: ObservableObject {
     /// hours: an opening in that span whose session is not in the list was
     /// deleted, and is taken back (`BlockRules.forgetReleases`).
     func catchUp(with sessions: [(end: Date, durationSec: Int)], now: Date = Date()) {
+        #if DEBUG
+        if Self.previewsEarn { return }
+        #endif
         var released: [UUID] = []
         let since = now.addingTimeInterval(-36 * 3600)
         for session in sessions where session.end >= since {
@@ -330,6 +349,11 @@ final class BlockController: ObservableObject {
         let fresh = BlockStore.load()
         state.asks = fresh.asks
         state.limitHits = fresh.limitHits
+        #if DEBUG
+        if !Self.previewsEarn { state.earnUse = fresh.earnUse }
+        #else
+        state.earnUse = fresh.earnUse
+        #endif
         Task {
             let settings = await UNUserNotificationCenter.current().notificationSettings()
             let allowed = [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus)

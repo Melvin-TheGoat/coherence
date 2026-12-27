@@ -207,6 +207,57 @@ extension View {
     }
 }
 
+/// Pull to refresh on a page whose scroll view runs under the status bar.
+/// The system spinner sits at the very top of such a scroll view, which on
+/// a phone with a Dynamic Island is behind the island, so a refresh looked
+/// like nothing happening (Melvin, 2026-11-18). This keeps `.refreshable`
+/// for the gesture and draws 808's own spinner just below the island, from
+/// the moment the pull starts until the refresh is done.
+struct ValleyRefreshable: ViewModifier {
+    let top: CGFloat
+    let action: () async -> Void
+    @State private var pull: CGFloat = 0
+    @State private var refreshing = false
+
+    func body(content: Content) -> some View {
+        Group {
+            if #available(iOS 18.0, *) {
+                content.onScrollGeometryChange(for: CGFloat.self) { geo in
+                    max(0, -(geo.contentOffset.y + geo.contentInsets.top))
+                } action: { _, now in
+                    pull = now
+                }
+            } else {
+                content
+            }
+        }
+        .refreshable {
+            refreshing = true
+            // On a task of its own: SwiftUI cancels a refresh the moment the
+            // page redraws, which the refresh's own results cause, so it was
+            // cutting itself off halfway (2026-12-27).
+            await Task { await action() }.value
+            withAnimation(.easeOut(duration: 0.25)) { refreshing = false }
+        }
+        .overlay(alignment: .top) {
+            let shown = refreshing ? 1 : min(1, max(0, (pull - 14) / 50))
+            ProgressView()
+                .tint(ValleyGround.ink)
+                .controlSize(.regular)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(AppColor.backgroundSecondary))
+                .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+                .scaleEffect(0.6 + 0.4 * shown)
+                .opacity(shown)
+                .padding(.top, top + 10)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+                .accessibilityHidden(!refreshing)
+                .accessibilityLabel("Refreshing")
+        }
+    }
+}
+
 /// Meadow behind the status bar once the band has scrolled away. This page
 /// has no navigation bar, so iOS has no top edge to fade, and without this
 /// the feed's cards slid under the clock with nothing behind it. Invisible
@@ -518,7 +569,7 @@ struct FriendsDirectoryView: View {
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
             .modifier(NoTopEdgeHaze())
-            .refreshable { await model.refresh() }
+            .modifier(ValleyRefreshable(top: proxy.safeAreaInsets.top) { await model.refresh() })
         }
         .background(ValleyGround.meadow.ignoresSafeArea())
         .navigationTitle("")
@@ -1234,7 +1285,9 @@ struct PersonView: View {
             }
             .scrollIndicators(.hidden)
             // Pull to see a request or an accept the other phone just made.
-            .refreshable { await reload(); await model.loadFriendCount(id) }
+            .modifier(ValleyRefreshable(top: proxy.safeAreaInsets.top) {
+                await reload(); await model.loadFriendCount(id)
+            })
             .ignoresSafeArea(edges: .top)
             .modifier(NoTopEdgeHaze())
         }

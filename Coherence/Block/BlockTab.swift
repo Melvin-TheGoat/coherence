@@ -57,7 +57,8 @@ struct BlockTab: View {
                         ForEach(block.state.blockers) { blocker in
                             BlockerCard(blocker: blocker, block: block,
                                         onToggle: { toggle(blocker, to: $0) },
-                                        onOpen: { editing = EditRequest(blocker: blocker) })
+                                        onOpen: { editing = EditRequest(blocker: blocker) },
+                                        onMeditate: onMeditate)
                         }
                         // One gold thing: until Screen Time is allowed, that
                         // is the Allow button, and adding steps down.
@@ -76,7 +77,7 @@ struct BlockTab: View {
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
             // White status bar over cream cards at night (2026-09-29).
-            .modifier(StatusBarScrim(height: top, threshold: 60))
+            .modifier(StatusBarScrim(height: top, threshold: 96))
             // On the scroll view, not beside the editor's sheet: two modals
             // on one view is the only-one-presents trap.
             .fullScreenCover(item: $turningOff) { blocker in
@@ -110,7 +111,15 @@ struct BlockTab: View {
         } message: {
             Text("Otto needs Screen Time to hold your apps. Turn it on for 808 in Settings, under Screen Time.")
         }
-        .onAppear { block.refresh() }
+        .onAppear {
+            block.refresh()
+            #if DEBUG
+            // PREVIEW_BLOCKER=<kind> opens the editor on that preset.
+            if let kind = ProcessInfo.processInfo.environment["PREVIEW_BLOCKER"].flatMap(BlockerKind.init(rawValue:)) {
+                editing = EditRequest(blocker: .preset(kind))
+            }
+            #endif
+        }
     }
 
     private var addButton: some View {
@@ -143,7 +152,7 @@ struct BlockTab: View {
                 Text("Block")
                     .font(DisplayFont.display(30, .heavy))
                     .onValley()
-                Text(BlockCopy.rule)
+                Text(EarnCopy.rule(for: block.state.blockers))
                     .font(AppFont.callout.weight(.semibold))
                     .onValley(soft: true)
                     .fixedSize(horizontal: false, vertical: true)
@@ -200,7 +209,7 @@ struct BlockTab: View {
         // Daily Limit is out (Melvin, 2026-09-27): the editor that could set
         // one is gone, so nothing new should be able to make one either. A
         // blocker saved with a limit before this change keeps holding on it.
-        let kinds: [BlockerKind] = [.mindfulDay, .mindfulMorning, .windDown, .focusHours]
+        let kinds: [BlockerKind] = [.earn, .mindfulDay, .mindfulMorning, .windDown, .focusHours]
             .filter { kind in kind != .mindfulDay || !block.state.blockers.contains { $0.kind == .mindfulDay } }
         return VStack(alignment: .leading, spacing: 10) {
             Text("Presets")
@@ -390,6 +399,7 @@ private struct BlockerCard: View {
     @ObservedObject var block: BlockController
     let onToggle: (Bool) -> Void
     let onOpen: () -> Void
+    let onMeditate: () -> Void
 
     var body: some View {
         // Not a Button: a switch inside a button's label loses its taps to
@@ -425,6 +435,9 @@ private struct BlockerCard: View {
                         .foregroundStyle(statusColor)
                         .multilineTextAlignment(.trailing)
                 }
+                if let rate = blocker.earn, blocker.isOn, blocker.hasApps {
+                    EarnToday(blocker: blocker, rate: rate, state: block.state, onMeditate: onMeditate)
+                }
             }
             .card()
             .contentShape(Rectangle())
@@ -437,6 +450,11 @@ private struct BlockerCard: View {
         let now = Date()
         guard blocker.hasApps else { return "Pick your apps" }
         guard blocker.isOn else { return "Off" }
+        if blocker.earn != nil, BlockRules.activePass(blocker.id, in: block.state, at: now) == nil {
+            guard block.holds(blocker, at: now) else { return "Open" }
+            return BlockRules.earnedSeconds(blocker, in: block.state, at: now) > 0
+                ? "Time's up" : "Holding until you meditate"
+        }
         if block.holds(blocker, at: now) { return "Holding until you meditate" }
         if let pass = BlockRules.activePass(blocker.id, in: block.state, at: now) {
             let minutes = max(1, Int((pass.end.timeIntervalSince(now) / 60).rounded(.up)))

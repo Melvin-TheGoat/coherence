@@ -38,6 +38,8 @@ enum BlockStore {
     private static let stateKey = "block.state.v1"
     private static let asksKey = "block.asks.v1"
     private static let limitsKey = "block.limits.v1"
+    private static let earnUseKey = "block.earnUse.v1"
+    private static let earnCountsKey = "block.earnCounts.v1"
     private static let storesKey = "block.stores.v1"
     private static let schedulesKey = "block.schedules.v1"
     private static let notificationsKey = "block.notifications.v1"
@@ -56,6 +58,7 @@ enum BlockStore {
         }
         state.asks = decode([Date].self, defaults?.data(forKey: asksKey)) ?? []
         state.limitHits = decode([BlockLimitHit].self, defaults?.data(forKey: limitsKey)) ?? []
+        state.earnUse = decode([EarnUse].self, defaults?.data(forKey: earnUseKey)) ?? []
         return state
     }
 
@@ -65,6 +68,7 @@ enum BlockStore {
         var owned = state
         owned.asks = []
         owned.limitHits = []
+        owned.earnUse = []
         BlockGroup.defaults?.set(try? JSONEncoder().encode(owned), forKey: stateKey)
         // Every blocker that has ever existed, so its shield can be lifted
         // after it is gone (or after a state that could not be read).
@@ -112,6 +116,29 @@ enum BlockStore {
         BlockRules.recordLimitHit(id, at: now, in: &state)
         let kept = state.limitHits.filter { now.timeIntervalSince($0.day) < 45 * 86_400 }
         BlockGroup.defaults?.set(try? JSONEncoder().encode(kept), forKey: limitsKey)
+    }
+
+    // MARK: Earned screen time
+
+    /// The monitor's "these apps passed `step` minutes of use".
+    static func appendEarnUse(_ id: UUID, step: Int, at now: Date = Date()) {
+        var state = load()
+        guard BlockRules.recordUse(id, step: step, count: earnCounts()[id.uuidString], at: now, in: &state) else {
+            NSLog("Block: earn step %d not counted", step)
+            return
+        }
+        let kept = state.earnUse.filter { now.timeIntervalSince($0.day) < 45 * 86_400 }
+        BlockGroup.defaults?.set(try? JSONEncoder().encode(kept), forKey: earnUseKey)
+    }
+
+    static func earnCounts() -> [String: EarnCount] {
+        decode([String: EarnCount].self, BlockGroup.defaults?.data(forKey: earnCountsKey)) ?? [:]
+    }
+
+    static func setEarnCount(_ count: EarnCount?, for id: UUID) {
+        var counts = earnCounts()
+        counts[id.uuidString] = count
+        BlockGroup.defaults?.set(try? JSONEncoder().encode(counts), forKey: earnCountsKey)
     }
 
     // MARK: The picked apps
@@ -302,6 +329,23 @@ enum BlockShieldWords {
         return notificationsAllowed
             ? "Otto's on his way. Tap the notification up top."
             : "Open 808 and Otto will meet you there."
+    }
+
+    /// An app that only Earn blockers hold says what was earned and what
+    /// earns more, in place of the random line (which promises the whole day).
+    /// nil when any other blocker holds it too: that one's rule is the
+    /// stricter, so its words are the true ones.
+    static func earnWords(for name: String?, app: ApplicationToken? = nil, category: ActivityCategoryToken? = nil,
+                          web: WebDomainToken? = nil, now: Date = Date()) -> (title: String, subtitle: String)? {
+        let state = BlockStore.load()
+        let holders = BlockRules.holding(state, at: now).filter { blocker in
+            let picked = BlockStore.selection(for: blocker.id)
+            return app.map(picked.applicationTokens.contains) ?? false
+                || category.map(picked.categoryTokens.contains) ?? false
+                || web.map(picked.webDomainTokens.contains) ?? false
+        }
+        guard let first = holders.first, let rate = first.earn, holders.allSatisfy({ $0.earn != nil }) else { return nil }
+        return EarnCopy.shield(rate: rate, earned: BlockRules.earnedSeconds(first, in: state, at: now), app: name)
     }
 
     static func primary(asked: Bool) -> String { asked ? "Send it again" : "Ask Otto" }

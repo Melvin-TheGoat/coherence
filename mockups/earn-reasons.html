@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earn time and reasons</title>
+<meta name="claude:search" content="A design review page for the 808 meditation app with phone mockups. One feature lets meditation earn screen time, set with a sentence and two scrolling number wheels. The other shows study stats, quotes and a personal goal on the home screen and in reminders.">
+<style>
+
+/* Every colour below is sampled from the app, not invented:
+   sky, ridges and grass are DayLight.at(0); sand is BackgroundSecondary;
+   gold is AccentGold / AccentGoldText / AccentGoldShade; the blue for
+   choices is SkyDeep / SkyDeepEdge / SkyWash; a measured number is
+   Measure / MeasureInk; green is OnboardingGreen fill / shade;
+   ink is TextPrimary / TextSecondary; the lip is Hairline. */
+:root{
+  --sky1:#8CBBD4; --sky2:#BBD8E4; --sky3:#E3E8DA; --sky4:#EFE0C9;
+  --ridge1:#AFC6CE; --ridge2:#8FAFB4; --ridge3:#6E9078;
+  --field1:#7FA87E; --grass:#9CBC85;
+  --sand:#F0E9DC; --card:#FFFFFF; --hair:#E2D8C7; --cream:#FBF6EC;
+  --ink:#413024; --soft:#6F5D4F;
+  --gold:#F0C47B; --goldText:#815915; --goldShade:#D9A957;
+  --pick:#3F80AD; --pickEdge:#2E6A93; --pickWash:#D8E8F2;
+  --measure:#62A3D4; --measureInk:#1F4E70;
+  --green:#5AB950; --greenShade:#418E3A;
+  --flame:#954D2D;
+  --page:#EEF2EA; --pageLine:#D5DDCF;
+}
+*{box-sizing:border-box}
+.pg{background:var(--page);color:var(--ink);margin:0;
+ padding:28px max(16px, env(safe-area-inset-right, 0px)) 80px max(16px, env(safe-area-inset-left, 0px));
+ font-family:Nunito,ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;line-height:1.5}
+.pg h1{font-size:28px;font-weight:900;margin:0 0 8px;color:var(--ink)}
+.pg h2{font-size:22px;font-weight:900;margin:56px 0 6px;color:var(--ink)}
+.pg h3{font-size:15px;font-weight:900;margin:22px 0 6px;color:var(--ink)}
+.lede,.pg p.txt{color:var(--soft);font-size:15px;max-width:900px;margin:0 0 10px}
+.lede b,.pg p.txt b,.pg li b{color:var(--ink)}
+.pg a{color:var(--pickEdge);font-weight:800}
+.pg ol,.pg ul{max-width:900px;color:var(--soft);font-size:14.5px;padding-left:22px;margin:6px 0}
+.pg li{margin:0 0 8px}
+.keyrow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.key{background:#fff;border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px}
+.key i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.flag{border-left:4px solid var(--pick);background:#fff;border-radius:0 14px 14px 0;padding:12px 16px;
+ max-width:900px;margin:12px 0;font-size:14px;color:var(--soft)}
+.flag.warn{border-left-color:#C8553D}
+.flag b{color:var(--ink)}
+.dir{margin-top:60px;padding-top:26px;border-top:2px solid var(--pageLine)}
+.dir .tag{display:inline-block;background:var(--ink);color:#fff;font-size:12px;font-weight:900;letter-spacing:.08em;
+ text-transform:uppercase;padding:4px 10px;border-radius:8px;margin-bottom:8px}
+.dir .tag.rec{background:var(--goldText)}
+.row{display:flex;gap:22px;overflow-x:auto;padding:18px 2px 14px;margin:0 -2px;-webkit-overflow-scrolling:touch}
+.col{flex:none;width:380px}
+.cap{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin:0 0 8px}
+.cap b{color:var(--ink)}
+.under{font-size:13px;color:var(--soft);margin:10px 4px 0}
+.under b{color:var(--ink)}
+table.cmp{border-collapse:collapse;font-size:13.5px;margin-top:10px;max-width:900px;width:100%}
+.cmp td,.cmp th{border-bottom:1px solid var(--pageLine);padding:8px 12px 8px 0;text-align:left;vertical-align:top;color:var(--soft)}
+.cmp th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.cmp td b{color:var(--ink)}
+.tablewrap{overflow-x:auto}
+
+/* ---------- phone ---------- */
+.phone{width:380px;height:800px;padding:10px;border-radius:54px;background:#1B1916;
+ box-shadow:0 14px 40px rgba(50,60,40,.22)}
+.scr{position:relative;width:360px;height:780px;border-radius:44px;overflow:hidden;background:var(--grass);
+ font-family:Nunito,ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;color:var(--ink)}
+.di{position:absolute;top:11px;left:50%;width:118px;height:34px;margin-left:-59px;background:#000;border-radius:20px;z-index:40}
+.sb{position:absolute;top:17px;left:34px;right:30px;display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:#1E1A16;z-index:39}
+.sb.light{color:#fff}
+.sb span:last-child{letter-spacing:2px;font-size:12px}
+/* the grass texture: a few flowers, cheap */
+.meadow{background-color:var(--grass);
+ background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,.55) 0 2px,transparent 3px),
+  radial-gradient(circle at 70% 60%,rgba(255,226,140,.6) 0 2px,transparent 3px),
+  radial-gradient(circle at 45% 85%,rgba(255,255,255,.4) 0 1.5px,transparent 2.5px);
+ background-size:70px 64px,90px 80px,60px 52px}
+
+/* valley band */
+.band{position:absolute;left:0;right:0;top:0;overflow:hidden;
+ background:linear-gradient(180deg,var(--sky1),var(--sky2) 52%,var(--sky3) 78%,var(--sky4))}
+.band .r1{position:absolute;left:-35%;right:15%;bottom:12%;height:44%;border-radius:50% 50% 0 0;background:var(--ridge1)}
+.band .r2{position:absolute;left:30%;right:-40%;bottom:8%;height:34%;border-radius:50% 50% 0 0;background:var(--ridge2)}
+.band .r3{position:absolute;left:-10%;right:-10%;bottom:-2%;height:22%;border-radius:60% 60% 0 0;background:var(--ridge3)}
+.band .fd{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(156,188,133,0),var(--field1) 55%,var(--grass))}
+.band .sun{position:absolute;width:46px;height:46px;border-radius:50%;background:#FFE9B8;box-shadow:0 0 30px 14px rgba(255,233,184,.55);right:52px;top:58px}
+.cancel{position:absolute;left:16px;top:56px;z-index:30;font-size:13px;font-weight:800;color:#fff;background:rgba(255,255,255,.3);padding:6px 12px;border-radius:16px}
+.skyink{position:absolute;left:0;right:0;z-index:30;text-align:center;color:var(--ink)}
+
+/* full scene */
+.scene{position:absolute;inset:0;background:linear-gradient(180deg,var(--sky1),var(--sky2) 34%,var(--sky3) 50%,var(--sky4) 56%)}
+.scene .r1{position:absolute;left:-30%;right:20%;top:46%;height:120px;border-radius:50% 50% 0 0;background:var(--ridge1)}
+.scene .r2{position:absolute;left:28%;right:-40%;top:49%;height:110px;border-radius:50% 50% 0 0;background:var(--ridge2)}
+.scene .r3{position:absolute;left:-15%;right:-15%;top:54%;height:80px;border-radius:60% 60% 0 0;background:var(--ridge3)}
+.scene .m{position:absolute;left:0;right:0;top:58%;bottom:0}
+.scene .sun{position:absolute;width:52px;height:52px;border-radius:50%;background:#FFE9B8;box-shadow:0 0 36px 18px rgba(255,233,184,.55);left:40px;top:120px}
+
+/* page content */
+.page{position:absolute;left:0;right:0;top:0;bottom:0;padding:0 16px;z-index:10}
+.mark{width:88px;height:88px;border-radius:50%;margin:0 auto 12px;position:relative;background:#fff;border:4px solid #fff;
+ box-shadow:0 3px 9px rgba(40,60,30,.18);display:flex;align-items:center;justify-content:center}
+.mark .in{width:100%;height:100%;border-radius:50%;background:var(--pickWash);display:flex;align-items:center;justify-content:center;font-size:34px}
+.mark .pen{position:absolute;right:-6px;bottom:-2px;width:28px;height:28px;border-radius:50%;background:#fff;
+ box-shadow:0 2px 6px rgba(40,60,30,.2);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--soft)}
+.name{background:#fff;border-radius:16px;padding:13px 15px;font-size:16px;font-weight:900;margin-bottom:10px}
+.seg{display:flex;background:rgba(255,255,255,.55);border-radius:18px;padding:4px;margin-bottom:14px}
+.seg span{flex:1;text-align:center;font-size:12.5px;font-weight:900;color:#4F6B47;padding:8px 0;border-radius:14px}
+.seg span.on{background:var(--pick);color:#fff;box-shadow:0 2px 0 var(--pickEdge)}
+.h{font-size:14px;font-weight:900;margin:0 0 7px 3px;color:#fff;text-shadow:0 1px 1px rgba(40,70,30,.35)}
+.wc{background:#fff;border-radius:18px;padding:13px 14px;margin-bottom:12px}
+.sc{background:var(--sand);border-radius:22px;padding:14px;margin-bottom:12px;box-shadow:0 3px 0 var(--hair)}
+.field{background:#fff;border-radius:16px;padding:11px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800}
+.apps{display:flex;gap:4px}
+.apps i{width:24px;height:24px;border-radius:7px;display:block}
+.ig{background:linear-gradient(135deg,#F58529,#DD2A7B,#8134AF)} .tt{background:#111} .yt{background:#E33} .xx{background:#1d9bf0}
+.days{display:flex;justify-content:space-between;margin-bottom:14px}
+.days span{width:36px;height:36px;border-radius:50%;background:#fff;color:#4F6B47;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.days span.on{background:var(--pick);color:#fff}
+.chips{display:flex;gap:5px}
+.chips span{flex:1;text-align:center;font-size:12.5px;font-weight:900;padding:8px 0;border-radius:12px;background:#EEF1EC;color:#4F6B47}
+.chips span.on{background:var(--pick);color:#fff;box-shadow:0 2px 0 var(--pickEdge)}
+.lbl{font-size:12.5px;font-weight:800;color:var(--soft);margin:0 0 7px}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 30px;z-index:20;
+ background:linear-gradient(180deg,rgba(156,188,133,0),var(--grass) 32%)}
+.save{background:var(--gold);color:var(--goldText);font-weight:900;font-size:16px;text-align:center;padding:14px 0;border-radius:18px;box-shadow:0 4px 0 var(--goldShade)}
+.btn-g{background:var(--green);color:#fff;font-weight:900;font-size:17px;text-align:center;padding:15px 0;border-radius:18px;box-shadow:0 5px 0 var(--greenShade)}
+.btn-g.sm{display:inline-block;font-size:13.5px;padding:8px 14px;border-radius:14px;box-shadow:0 3px 0 var(--greenShade)}
+.pill{background:var(--cream);color:var(--ink);font-weight:900;font-size:15px;text-align:center;padding:12px 0;border-radius:99px;margin-top:12px;box-shadow:0 2px 0 var(--hair)}
+.big{font-size:22px;font-weight:900;line-height:1.25}
+.pk{color:var(--pick)}
+.gt{color:var(--goldText)}
+.mt{color:var(--measureInk)}
+.toggle{width:50px;height:30px;border-radius:99px;background:var(--gold);position:relative;flex:none}
+.toggle:after{content:"";position:absolute;right:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.bkhead{display:flex;gap:12px;align-items:flex-start}
+.bkhead .sym{width:42px;height:42px;border-radius:50%;background:var(--pickWash);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.bkhead .t{flex:1}
+.bkhead .t b{display:block;font-size:18px;font-weight:900}
+.bkhead .t small{font-size:13px;color:var(--soft);font-weight:700}
+.hr{height:1px;background:var(--hair);margin:12px 0}
+.mini{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;color:var(--soft)}
+.status{font-size:12px;font-weight:800;color:var(--soft)}
+
+/* tab bar (Sloths look, simplified) */
+.tabs{position:absolute;left:14px;right:14px;bottom:22px;height:68px;background:var(--cream);border-radius:34px;z-index:30;
+ display:flex;align-items:center;justify-content:space-around;box-shadow:0 4px 14px rgba(40,50,30,.18);border:1px solid #E7DCC6}
+.tabs div{width:58px;text-align:center;font-size:10.5px;font-weight:900;color:var(--soft);padding:5px 0;border-radius:16px}
+.tabs div i{display:block;font-style:normal;font-size:21px;line-height:1.1}
+.tabs div.on{background:var(--pickWash);color:var(--pick)}
+.tabs .plus{width:58px;height:58px;border-radius:50%;background:var(--green);color:#fff;font-size:34px;font-weight:900;line-height:56px;margin-top:-22px;box-shadow:0 4px 0 var(--greenShade);padding:0}
+
+/* meter (direction D, also reused) */
+.meter{position:relative;height:22px;border-radius:99px;background:#E6DED0;box-shadow:inset 0 2px 3px rgba(0,0,0,.08);overflow:hidden}
+.meter .e{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#F6D59A,var(--gold))}
+.meter .u{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--measure)}
+.meter .n{position:absolute;top:3px;bottom:3px;width:2px;background:rgba(255,255,255,.85);border-radius:2px}
+.ticks{position:relative;height:30px;font-size:10.5px;font-weight:800;color:var(--soft)}
+.ticks span{position:absolute;top:4px;transform:translateX(-50%);text-align:center;line-height:1.2;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:12px;font-weight:800;color:var(--soft);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* Otto */
+.otto{display:block}
+.cushion{position:absolute;height:30px;border-radius:50%;background:#C8765A;box-shadow:inset 0 -5px 0 rgba(0,0,0,.12)}
+.bubble{position:absolute;background:rgba(240,233,220,.96);border-radius:22px;padding:13px 16px;font-size:15.5px;font-weight:800;text-align:center;
+ color:var(--ink);box-shadow:0 3px 0 var(--hair);z-index:20}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:rgba(240,233,220,.96)}
+
+/* reward tiles */
+.tiles{display:flex;gap:9px}
+.tile{flex:1;background:var(--sand);border-radius:18px;padding:9px 4px 8px;text-align:center;box-shadow:0 4px 0 #D9CDB9}
+.tile .ic{font-size:21px;height:26px}
+.tile .v{font-size:20px;font-weight:900}
+.tile .l{font-size:10px;font-weight:900;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.title-w{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:900;font-size:29px;text-shadow:0 3px 0 rgba(0,0,0,.12),0 0 18px rgba(255,220,140,.6);z-index:20}
+
+/* shield (Apple's limits: one colour, icon, title, subtitle, two buttons) */
+.shield{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:0 30px}
+.shield .ic{margin-top:210px;width:96px;height:96px;border-radius:24px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.shield h4{margin:22px 0 8px;font-size:25px;font-weight:900;text-align:center}
+.shield p{margin:0;font-size:16px;font-weight:700;text-align:center;line-height:1.4}
+.shield .b1{position:absolute;left:24px;right:24px;bottom:112px;background:#2B2117;color:#fff;font-weight:800;font-size:17px;text-align:center;padding:15px 0;border-radius:16px}
+.shield .b2{position:absolute;left:24px;right:24px;bottom:66px;font-weight:800;font-size:17px;text-align:center}
+.apple{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:10px;font-weight:800;opacity:.55}
+
+/* bank (A) */
+.ledger div{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--hair);font-size:13.5px;font-weight:800}
+.ledger div:last-child{border-bottom:0}
+.ledger small{display:block;font-size:11.5px;color:var(--soft);font-weight:700}
+.stepper{display:flex;align-items:center;justify-content:space-between;background:#EEF1EC;border-radius:14px;padding:4px}
+.stepper b{font-size:20px;font-weight:900;color:var(--pick)}
+.stepper span{width:38px;height:38px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:var(--pick);box-shadow:0 2px 0 #DCE3D6}
+
+/* sliders (B) */
+.slider{position:relative;height:30px;margin:2px 4px 0}
+.slider .tr{position:absolute;left:0;right:0;top:12px;height:6px;border-radius:6px;background:#E3E8DD}
+.slider .fl{position:absolute;left:0;top:12px;height:6px;border-radius:6px;background:var(--pick)}
+.slider .th{position:absolute;top:3px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.srow{display:flex;justify-content:space-between;align-items:baseline}
+.srow b{font-size:19px;font-weight:900;color:var(--pick)}
+.ends{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--soft);margin:0 2px}
+
+
+/* ---------- the sentence with two wheels ---------- */
+.sent{background:#fff;border-radius:22px;padding:16px 14px 14px;margin-bottom:12px;box-shadow:0 3px 0 var(--hair)}
+.sent .w{font-size:17px;font-weight:900;color:var(--soft);text-align:center;line-height:1.2}
+.sent .pair{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0}
+.wheel{position:relative;width:76px;height:120px;border-radius:16px;background:#F2F5EF;overflow:hidden;flex:none}
+.wheel .lane{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+ -webkit-mask:linear-gradient(180deg,transparent,#000 34%,#000 66%,transparent);mask:linear-gradient(180deg,transparent,#000 34%,#000 66%,transparent)}
+.wheel .lane::-webkit-scrollbar{display:none}
+.wheel .lane div{height:40px;line-height:40px;text-align:center;font-size:24px;font-weight:900;color:#9DAA97;scroll-snap-align:center}
+.wheel .lane div.pad{scroll-snap-align:none}
+.wheel .lane div.on{color:var(--pick);font-size:30px}
+.wheel:after{content:"";position:absolute;left:6px;right:6px;top:40px;height:40px;border-radius:12px;border:2px solid var(--pickWash);pointer-events:none}
+.unit{position:relative;font:inherit;font-size:15px;font-weight:900;color:var(--pick);background:var(--pickWash);border:0;border-radius:99px;
+ padding:10px 14px;min-width:96px;cursor:pointer;box-shadow:0 2px 0 #BFD5E4}
+.unit:after{content:" ▾";font-size:11px}
+.unit:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+.menu{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);background:#fff;border-radius:14px;padding:4px;z-index:50;
+ box-shadow:0 8px 24px rgba(30,40,30,.22);min-width:120px}
+.menu button{display:block;width:100%;font:inherit;font-size:14.5px;font-weight:800;color:var(--ink);background:none;border:0;padding:10px 12px;border-radius:10px;text-align:left;cursor:pointer}
+.menu button[aria-checked=true]{background:var(--pickWash);color:var(--pick)}
+.menu button[aria-checked=true]:after{content:"✓";float:right}
+.eq{font-size:22px;font-weight:900;color:var(--soft)}
+.preview{background:var(--sand);border-radius:16px;padding:11px 13px;font-size:13.5px;font-weight:800;color:var(--soft);text-align:center;line-height:1.45}
+.preview b{color:var(--goldText)}
+
+/* ---------- Home cards for reasons ---------- */
+.why{background:#fff;border-radius:22px;padding:14px;margin-bottom:12px;box-shadow:0 3px 0 var(--hair)}
+.why .k{font-size:11.5px;font-weight:900;color:var(--soft);letter-spacing:.04em}
+.why .g{font-size:19px;font-weight:900;line-height:1.25;margin:3px 0 10px}
+.bar{height:12px;border-radius:99px;background:#E6DED0;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#F6D59A,var(--gold))}
+.why .m{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:var(--soft);margin-top:6px}
+.dose{background:var(--sand);border-radius:22px;padding:15px 15px 13px;margin-bottom:12px;box-shadow:0 3px 0 var(--hair)}
+.dose .k{font-size:11.5px;font-weight:900;color:var(--soft);display:flex;justify-content:space-between}
+.dose .q{font-size:18.5px;font-weight:900;line-height:1.3;margin:6px 0 8px}
+.dose .q .n{color:var(--measureInk)}
+.dose .s{font-size:11.5px;font-weight:700;color:var(--soft)}
+.dose .who{display:flex;align-items:center;gap:9px;margin-top:2px}
+.dose .who i{width:34px;height:34px;border-radius:50%;background:#C9B79F;flex:none;display:block}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:9px}
+.dots i{width:6px;height:6px;border-radius:50%;background:#D6CBB8}
+.dots i.on{background:var(--soft)}
+.head3{position:absolute;left:0;right:0;z-index:30;text-align:center}
+.ottoimg{position:absolute;z-index:15}
+
+/* ---------- the why ask ---------- */
+.chipsW{display:flex;flex-wrap:wrap;gap:7px}
+.chipsW span{background:#fff;border-radius:99px;padding:9px 13px;font-size:13.5px;font-weight:900;color:var(--ink);box-shadow:0 2px 0 var(--hair)}
+.chipsW span.on{background:var(--pick);color:#fff;box-shadow:0 2px 0 var(--pickEdge)}
+.input{background:#fff;border-radius:16px;padding:13px 14px;font-size:15px;font-weight:800;color:var(--ink);margin:10px 0 14px;border:2px solid var(--pick)}
+.input span{color:#AAA197;font-weight:700}
+
+/* ---------- lock screen ---------- */
+.lock{position:absolute;inset:0;background:linear-gradient(180deg,#38506A,#6C8EA5 45%,#B7A48A)}
+.lock .t{position:absolute;left:0;right:0;top:92px;text-align:center;color:#fff}
+.lock .t b{display:block;font-size:76px;font-weight:700;line-height:1;letter-spacing:-1px;font-family:-apple-system,system-ui,sans-serif}
+.lock .t span{font-size:17px;font-weight:700;font-family:-apple-system,system-ui,sans-serif}
+.notes{position:absolute;left:10px;right:10px;top:270px;display:flex;flex-direction:column;gap:8px}
+.note{display:flex;gap:10px;background:rgba(245,242,236,.82);backdrop-filter:blur(10px);border-radius:20px;padding:11px 12px;font-family:-apple-system,system-ui,sans-serif;color:#1d1d1f}
+.note img{width:36px;height:36px;border-radius:9px;background:#BBD8E4;object-fit:cover;flex:none}
+.note .tx{flex:1;min-width:0}
+.note .tx div{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700}
+.note .tx div small{font-weight:500;color:#6e6e73;font-size:12px}
+.note .tx p{margin:1px 0 0;font-size:13.5px;line-height:1.3}
+.tagk{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.06em;color:#fff;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:1px;font-family:Nunito,system-ui,sans-serif}
+.tk-fact{background:var(--measure)} .tk-quote{background:#B08A5B} .tk-why{background:var(--goldText)} .tk-old{background:#9DAA97}
+
+.decide{max-width:900px;counter-reset:d}
+.decide li{list-style:none;position:relative;padding-left:34px}
+.decide li:before{counter-increment:d;content:counter(d);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:900;text-align:center;line-height:22px}
+@media (prefers-reduced-motion:reduce){.wheel .lane{scroll-behavior:auto}}
+</style>
+</head>
+<body class="pg">
+
+<h1>Earn screen time, and reasons to meditate</h1>
+<p class="lede">Two features, mocked before any Swift. <b>Part 1</b>: meditating earns time on the apps you block, set with one sentence and two wheels (default <b>5 minutes = 1 hour</b>). <b>Part 2</b>: stats, quotes and your own goal on Home and in reminders. The first phone is live: spin the wheels and tap the units.</p>
+<div class="keyrow">
+  <span class="key"><i style="background:var(--pick)"></i>blue: a choice</span>
+  <span class="key"><i style="background:var(--gold)"></i>gold: earned, and Save</span>
+  <span class="key"><i style="background:var(--measure)"></i>light blue: used, or a measured number</span>
+  <span class="key"><i style="background:var(--green)"></i>green: meditate</span>
+</div>
+
+<!-- ======================= PART 1 ======================= -->
+<div class="dir">
+<span class="tag rec">Part 1</span>
+<h2 style="margin-top:6px">Earn screen time</h2>
+<p class="txt">A fourth kind of blocker beside All Day, Schedule and Daily Limit. The apps stay held until you meditate. Each session adds time, Screen Time counts it down as you use the apps, and when it runs out they hold again. It starts from zero at midnight.</p>
+
+<div class="row">
+
+<!-- a: editor, live -->
+<div class="col"><div class="cap"><b>(a)</b> The blocker editor. Try it.</div>
+<div class="phone"><div class="scr meadow">
+  <div class="di"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="band" style="height:140px"><i class="sun"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="fd"></i></div>
+  <div class="cancel">Cancel</div>
+  <div class="page" style="padding-top:96px">
+    <div class="name">⏳ Earn screen time</div>
+    <div class="seg"><span>All Day</span><span>Schedule</span><span>Limit</span><span class="on">Earn</span></div>
+    <div class="sent">
+      <div class="w">For every</div>
+      <div class="pair">
+        <div class="wheel"><div class="lane" id="lA" aria-label="Meditation amount" tabindex="0"></div></div>
+        <div style="position:relative"><button class="unit" id="uA" aria-haspopup="menu" aria-expanded="false">minutes</button></div>
+      </div>
+      <div class="w">of meditation, get</div>
+      <div class="pair">
+        <div class="wheel"><div class="lane" id="lB" aria-label="Screen time amount" tabindex="0"></div></div>
+        <div style="position:relative"><button class="unit" id="uB" aria-haspopup="menu" aria-expanded="false">hour</button></div>
+      </div>
+      <div class="w">of screen time</div>
+    </div>
+    <div class="preview" id="pv">A 15 minute session earns <b>3 h</b>.</div>
+  </div>
+  <div class="foot" style="padding-bottom:22px">
+    <div class="field" style="margin-bottom:10px"><span>Instagram, TikTok and 2 more</span><span class="apps"><i class="ig"></i><i class="tt"></i></span></div>
+    <div class="save">Save</div>
+  </div>
+</div></div>
+<p class="under">The wheels scroll with a tick on each number. A unit is a tap: <b>seconds, minutes, hours</b>. The line under the card always says what a 15 minute session earns, so nobody does the sum.</p></div>
+
+<!-- b: block tab -->
+<div class="col"><div class="cap"><b>(b)</b> The Block tab, 2:30 pm</div>
+<div class="phone"><div class="scr meadow">
+  <div class="di"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="band" style="height:150px"><i class="sun"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="fd"></i></div>
+  <div class="skyink" style="top:62px"><div style="font-size:30px;font-weight:900">Block</div></div>
+  <div class="page" style="padding-top:132px">
+    <div class="sc">
+      <div class="bkhead"><div class="sym">⏳</div><div class="t"><b>Earn screen time</b><small>5 min of meditation = 1 h</small></div><div class="toggle"></div></div>
+      <div style="margin-top:14px;display:flex;align-items:baseline;gap:6px"><span style="font-size:34px;font-weight:900">1 h 50 min</span><span class="status">left today</span></div>
+      <div class="meter" style="margin-top:8px"><i class="e" style="width:100%"></i><i class="u" style="width:39%"></i></div>
+      <div class="legend"><span><i style="background:var(--gold)"></i>3 h earned</span><span><i style="background:var(--measure)"></i>1 h 10 min used</span></div>
+      <div class="hr"></div>
+      <div class="mini"><span>5 more minutes adds <b style="color:var(--ink)">1 h</b></span><span class="btn-g sm">Meditate</span></div>
+    </div>
+    <div class="sc">
+      <div class="bkhead"><div class="sym">🌙</div><div class="t"><b>Wind down</b><small>9 pm to midnight, every day</small></div><div class="toggle"></div></div>
+      <div class="mini" style="margin-top:10px"><span class="apps"><i class="yt"></i><i class="xx"></i></span><span class="status">Open today, you meditated</span></div>
+    </div>
+  </div>
+  <div class="tabs"><div><i>🏡</i>Home</div><div class="on"><i>🔒</i>Block</div><div class="plus">+</div><div><i>🛍️</i>Shop</div><div><i>🪧</i>Profile</div></div>
+</div></div>
+<p class="under">The bar is today's earned time; light blue runs over it as Screen Time counts use. A 15 minute morning session earned 3 h.</p></div>
+
+<!-- c: reward -->
+<div class="col"><div class="cap"><b>(c)</b> After the session</div>
+<div class="phone"><div class="scr">
+  <div class="scene"><i class="sun"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i><div class="m meadow"></div></div>
+  <div class="di"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="title-w" style="top:100px">Session complete!</div>
+  <img class="ottoimg" src="earn-reasons/OttoAura4.png" alt="" style="left:105px;top:180px;width:150px">
+  <div class="page" style="top:auto;bottom:0;padding-bottom:30px">
+    <div class="tiles" style="margin-bottom:12px">
+      <div class="tile"><div class="ic">⏱️</div><div class="v">15</div><div class="l">Minutes</div></div>
+      <div class="tile"><div class="ic">🔥</div><div class="v">6</div><div class="l">Streak</div></div>
+      <div class="tile"><div class="ic">🪙</div><div class="v">+15</div><div class="l">Points</div></div>
+    </div>
+    <div class="sc" style="text-align:center">
+      <div class="status">Screen time earned</div>
+      <div class="gt" style="font-size:32px;font-weight:900">+3 h</div>
+      <div class="status">Instagram, TikTok and 2 more are open until it's used.</div>
+    </div>
+    <div class="btn-g">Continue</div>
+  </div>
+</div></div>
+<p class="under">One more card in the reward, after the points. It counts up from 0 like the glow does.</p></div>
+
+<!-- d: shield -->
+<div class="col"><div class="cap"><b>(d)</b> When the time runs out</div>
+<div class="phone"><div class="scr" style="background:#1E3550;color:#fff">
+  <div class="di"></div><div class="sb light"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="shield">
+    <div class="ic" style="background:#2E4C6E"><img src="earn-reasons/OttoHead.png" alt="" style="width:92px"></div>
+    <h4>that's your 3 h ⏳</h4>
+    <p style="color:#D2DEEA">Meditate 5 minutes and Instagram gets another hour.</p>
+    <div class="b1" style="background:#fff;color:#1E3550">Ask Otto</div><div class="b2" style="color:#fff">Close</div>
+    <div class="apple" style="color:#fff">Screen Time</div>
+  </div>
+</div></div>
+<p class="under">Apple's shield allows one colour, an icon, a title, a line and two buttons. The numbers come from what 808 already shares with it.</p></div>
+
+</div><!-- row -->
+
+<h3>How it works underneath</h3>
+<ul>
+  <li><b>Screen Time counts the use, not 808.</b> The same mechanism as Daily Limit: Apple wakes 808's monitor when the apps pass a threshold. 808 registers a step every 5 minutes, so "used" is accurate to 5 minutes and the apps can run up to 5 minutes past what was earned.</li>
+  <li><b>Only real sessions earn.</b> A session typed in by hand earns nothing, same as Block today. The minute rule stays: anything under 1 minute isn't a session.</li>
+  <li><b>Needs iOS 17.4</b>, where the count survives a restart. Below it, the mode is hidden.</li>
+  <li><b>Nothing leaves the phone.</b> Earned and used minutes are Screen Time data, kept on the device like everything Block learns.</li>
+</ul>
+
+<h3>Your calls</h3>
+<ol class="decide">
+  <li><b>A daily ceiling?</b> You didn't ask for one. My pick: <b>no ceiling by default</b>, with an optional "Up to" row (1 h to 12 h). Technically 808 has to register steps up to some top, so "no ceiling" means 16 h.</li>
+  <li><b>Does an Earn blocker replace "one session opens everything for the day"?</b> My pick: <b>no, it sits beside it</b>. Earn is its own blocker; your Mindful day blocker keeps working the old way. If an app is in both, the stricter one wins.</li>
+  <li><b>Unused time at midnight?</b> My pick: <b>it resets</b>. Carrying it over turns one long Sunday session into a free week.</li>
+  <li><b>Is Earn the default for new members?</b> My pick: <b>not yet</b>. Mindful day stays the default until Earn has run on our own phones for a week, because Apple's thresholds have a known misfire bug on iOS 26.</li>
+  <li><b>The app you're thinking of.</b> Send me its name and I'll match its wheels more closely.</li>
+</ol>
+</div>
+
+<!-- ======================= PART 2 ======================= -->
+<div class="dir">
+<span class="tag rec">Part 2</span>
+<h2 style="margin-top:6px">Reasons to meditate</h2>
+<p class="txt">Three kinds of reminder, on Home and in notifications: <b>a stat</b> from a real study, <b>a quote</b> from someone who meditates, and <b>your why</b>, a goal you set once that 808 keeps in front of you, with real progress toward it.</p>
+
+<div class="row">
+
+<!-- e: the why ask -->
+<div class="col"><div class="cap"><b>(e)</b> Setting your why (asked once)</div>
+<div class="phone"><div class="scr meadow">
+  <div class="di"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="band" style="height:250px"><i class="sun"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="fd"></i></div>
+  <div class="bubble" style="left:40px;right:40px;top:66px">What are you meditating for?</div>
+  <img class="ottoimg" src="earn-reasons/OttoAsk.png" alt="" style="left:122px;top:128px;width:116px">
+  <div class="page" style="padding-top:262px">
+    <div class="h">Pick one, or write your own</div>
+    <div class="chipsW">
+      <span>Less stress</span><span class="on">Better sleep</span><span>Sharper focus</span>
+      <span>More patience</span><span>Be present with family</span><span>Feel happier</span>
+    </div>
+    <div class="input">Sleep better so I'm not wiped by 3 pm</div>
+    <div class="h">For how many days?</div>
+    <div class="chips"><span>7</span><span>21</span><span class="on">30</span><span>66</span></div>
+    <div class="status" style="color:#fff;text-shadow:0 1px 1px rgba(40,70,30,.35);margin-top:8px">66 days is how long a habit takes on average (Lally et al. 2010).</div>
+  </div>
+  <div class="foot"><div class="btn-g">Set my why</div><div class="pill" style="margin-top:10px;background:rgba(251,246,236,.9)">Not now</div></div>
+</div></div>
+<p class="under">Asked once on a quiet Home after a few sessions, the way the app pick is asked. Editable in Settings. What you write stays on your phone.</p></div>
+
+<!-- f: home with why + stat -->
+<div class="col"><div class="cap"><b>(f)</b> Home: your why and today's stat</div>
+<div class="phone"><div class="scr meadow">
+  <div class="di"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="band" style="height:300px"><i class="sun"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="fd"></i></div>
+  <div class="skyink" style="top:58px;font-size:22px;font-weight:900">Good Morning, Melvin</div>
+  <div class="bubble" style="left:60px;right:60px;top:100px;font-size:14px">18 days in. Sleep's getting better, isn't it?</div>
+  <img class="ottoimg" src="earn-reasons/OttoAura4.png" alt="" style="left:120px;top:160px;width:120px">
+  <div class="page" style="padding-top:290px">
+    <div class="why">
+      <div class="k">YOUR WHY</div>
+      <div class="g">Sleep better so I'm not wiped by 3 pm</div>
+      <div class="bar"><i style="width:60%"></i></div>
+      <div class="m"><span>18 of 30 days</span><span>12 to go</span></div>
+    </div>
+    <div class="dose">
+      <div class="k"><span>TODAY'S REASON</span><span>1 of 3</span></div>
+      <div class="q">Two weeks of mindfulness lifted reading test scores by <span class="n">16 percentile points</span>.</div>
+      <div class="s">Mrazek et al. 2013, Psychological Science</div>
+      <div class="dots"><i class="on"></i><i></i><i></i></div>
+    </div>
+  </div>
+  <div class="tabs"><div class="on"><i>🏡</i>Home</div><div><i>🔒</i>Block</div><div class="plus">+</div><div><i>🛍️</i>Shop</div><div><i>🪧</i>Profile</div></div>
+</div></div>
+<p class="under">The why card sits under Otto's glow. "Today's reason" swipes through three a day: a stat, a quote, and one more. A new set each day.</p></div>
+
+<!-- g: home quote -->
+<div class="col"><div class="cap"><b>(g)</b> Today's reason, swiped to a quote</div>
+<div class="phone"><div class="scr meadow">
+  <div class="di"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="band" style="height:300px"><i class="sun"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="fd"></i></div>
+  <div class="skyink" style="top:58px;font-size:22px;font-weight:900">Good Morning, Melvin</div>
+  <img class="ottoimg" src="earn-reasons/OttoAura4.png" alt="" style="left:120px;top:160px;width:120px">
+  <div class="page" style="padding-top:290px">
+    <div class="dose">
+      <div class="k"><span>TODAY'S REASON</span><span>2 of 3</span></div>
+      <div class="q">"Transcendental Meditation has probably been the single most important reason for whatever success I've had."</div>
+      <div class="who"><i></i><div><div style="font-size:13.5px;font-weight:900">Ray Dalio</div><div class="s">Founder, Bridgewater Associates</div></div></div>
+      <div class="dots"><i></i><i class="on"></i><i></i></div>
+    </div>
+    <div class="why">
+      <div class="k">YOUR WHY</div>
+      <div class="g">Sleep better so I'm not wiped by 3 pm</div>
+      <div class="bar"><i style="width:60%"></i></div>
+      <div class="m"><span>18 of 30 days</span><span>12 to go</span></div>
+    </div>
+  </div>
+  <div class="tabs"><div class="on"><i>🏡</i>Home</div><div><i>🔒</i>Block</div><div class="plus">+</div><div><i>🛍️</i>Shop</div><div><i>🪧</i>Profile</div></div>
+</div></div>
+<p class="under">Quotes use the photos and wording already approved for onboarding (Kobe, Oprah, Dalio) plus Otto's checked list.</p></div>
+
+<!-- h: notifications -->
+<div class="col"><div class="cap"><b>(h)</b> Reminders, a day's worth</div>
+<div class="phone"><div class="scr">
+  <div class="lock"><div class="t"><b>9:41</b><span>Thursday, December 10</span></div></div>
+  <div class="di"></div><div class="sb light"><span></span><span>●●● ▮</span></div>
+  <div class="notes">
+    <div class="note"><img src="earn-reasons/OttoHead.png" alt=""><div class="tx"><div><span>808<span class="tagk tk-why">WHY</span></span><small>8:00 AM</small></div><p><b>You're 12 days from 30</b><br>Sleep better so you're not wiped by 3 pm. Five minutes keeps it going.</p></div></div>
+    <div class="note"><img src="earn-reasons/OttoHead.png" alt=""><div class="tx"><div><span>808<span class="tagk tk-fact">STAT</span></span><small>12:00 PM</small></div><p><b>47 trials, one finding</b><br>Meditation eased anxiety across 47 studies (JAMA Internal Medicine).</p></div></div>
+    <div class="note"><img src="earn-reasons/OttoHead.png" alt=""><div class="tx"><div><span>808<span class="tagk tk-quote">QUOTE</span></span><small>8:30 PM</small></div><p><b>"It's like having an anchor."</b><br>Kobe Bryant, on his daily meditation. Your turn?</p></div></div>
+    <div class="note"><img src="earn-reasons/OttoHead.png" alt=""><div class="tx"><div><span>808<span class="tagk tk-old">STREAK</span></span><small>11:30 PM</small></div><p><b>⏰ Your 6-day streak needs you</b><br>Half an hour to midnight. A few minutes saves it.</p></div></div>
+  </div>
+</div></div>
+<p class="under">Tags are only for this mockup. Still at most 3 a day; the four are what different days can look like.</p></div>
+
+</div><!-- row -->
+
+<h3>How it fits what's built</h3>
+<ul>
+  <li><b>Notifications:</b> three new topics (<b>stat, quote, why</b>) join the existing ones (streak, glow, apps, comeback). The planner already learns per phone which topics get you to meditate and sends more of those, so we don't have to guess the mix. Same cap: 3 a day, fewer after days away.</li>
+  <li><b>"Almost there" is always true.</b> Progress is days meditated since you set your why. At 80% the line turns to "almost there"; at the target, a celebration and "what's next?".</li>
+  <li><b>Every stat cites its paper</b>, read in the paper itself. Nothing about heart, blood pressure or disease (App Review). The checked list is below.</li>
+  <li><b>Your why stays on your phone.</b> Never sent to analytics, friends or a server.</li>
+</ul>
+
+
+<h3>The stats, checked</h3>
+<p class="txt">Each number was read in the paper itself. Some trials were run by app companies (noted); that is common in this field and worth knowing.</p>
+<div class="tablewrap"><table class="cmp"><tr><th>Headline</th><th>Source</th><th>Note</th></tr><tr><td><b>13 minutes a day for 8 weeks improved attention, memory and mood</b></td><td>Basso et al. 2019, Behavioural Brain Research</td><td>RCT. 4 weeks showed nothing.</td></tr><tr><td><b>10 days with a meditation app cut irritability by over a quarter</b></td><td>Economides et al. 2018, Mindfulness</td><td>RCT, 69 people. Headspace authors.</td></tr><tr><td><b>About 38 minutes a week cut stress scores by 30%</b></td><td>Huberty et al. 2019, JMIR mHealth</td><td>RCT, 88 stressed students. Author later at Calm.</td></tr><tr><td><b>About 17 app sessions in 8 weeks lowered anxiety scores by 18%</b></td><td>Bostock et al. 2019, J Occupational Health Psychology</td><td>RCT, 238 employees.</td></tr><tr><td><b>App meditation lowered low-mood scores by 29% in 8 weeks</b></td><td>Bostock et al. 2019</td><td>Same trial. Symptom scores, not a diagnosis.</td></tr><tr><td><b>6 weeks of mindfulness beat sleep hygiene for sleep quality</b></td><td>Black et al. 2015, JAMA Internal Medicine</td><td>RCT, 49 older adults.</td></tr><tr><td><b>Across 18 trials, mindfulness improved sleep quality</b></td><td>Rusch et al. 2019, Annals NY Academy of Sciences</td><td>Meta-analysis, 1,654 people.</td></tr><tr><td><b>12 minutes a day for 3 weeks made helping a stranger 2.6x as likely</b></td><td>Lim, Condon &amp; DeSteno 2015, PLoS One</td><td>RCT, 56 people.</td></tr><tr><td><b>8 minutes of mindful breathing reduced mind wandering</b></td><td>Mrazek et al. 2012, Emotion</td><td>Measured right after.</td></tr><tr><td><b>2 weeks of mindfulness raised reading-test scores by 16 percentiles</b></td><td>Mrazek et al. 2013, Psychological Science</td><td>RCT, 48. Already in onboarding.</td></tr><tr><td><b>4 days of 20-minute meditation sharpened working memory</b></td><td>Zeidan et al. 2010, Consciousness and Cognition</td><td>RCT, 49 students.</td></tr><tr><td><b>Meditating 4 to 7 days a week brought the biggest mood gains</b></td><td>Cearns &amp; Clark 2023, JMIR</td><td>10,409 app users, not randomized.</td></tr><tr><td><b>45 trials agree: meditation apps ease anxiety and low mood</b></td><td>Linardon et al. 2024, Clinical Psychology Review</td><td>Meta-analysis. Small effects.</td></tr><tr><td><b>Across 47 trials, mindfulness programs eased anxiety</b></td><td>Goyal et al. 2014, JAMA Internal Medicine</td><td>Meta-analysis. Already in onboarding.</td></tr><tr><td><b>Our minds wander in nearly half of our waking moments</b></td><td>Killingsworth &amp; Gilbert 2010, Science</td><td>2,250 people. The paper says 46.9% of moments.</td></tr></table></div>
+<p class="txt" style="margin-top:10px"><b>Left out on purpose:</b> "3 days lowers stress" (Creswell 2014: cortisol went the other way), Hoge 2023 (an anxiety-disorder treatment claim), and blog numbers like "cuts anxiety 60%", which no paper backs.</p>
+<h3>Your calls</h3>
+<ol class="decide">
+  <li><b>When to ask for the why.</b> My pick: <b>after the 3rd session</b>, on a quiet Home. Not in onboarding: Aziz just cut onboarding questions.</li>
+  <li><b>Pick from chips, or free text?</b> My pick: <b>both</b>, chips to start, editable text so it's in their words. Their words in a notification are what makes it land.</li>
+  <li><b>How many cards on Home.</b> My pick: <b>the why card plus one "Today's reason" card</b> that swipes through three. More than that buries the stats you already have.</li>
+</ol>
+</div>
+
+<script>
+{
+  const units=["seconds","minutes","hours"], sing={seconds:"second",minutes:"minute",hours:"hour"}, short={seconds:"s",minutes:"min",hours:"h"};
+  const st={A:{v:5,u:"minutes"},B:{v:1,u:"hours"}};
+  const ROW=40;
+  function label(s){return s.v===1?sing[s.u]:s.u}
+  function secs(s){return s.v*(s.u==="seconds"?1:s.u==="minutes"?60:3600)}
+  function fmt(t){t=Math.round(t);if(t<60)return t+" s";const h=Math.floor(t/3600),m=Math.round((t%3600)/60);
+    if(h&&m)return h+" h "+m+" min";if(h)return h+" h";return m+" min"}
+  function render(){
+    for(const k of ["A","B"]){document.getElementById("u"+k).textContent=label(st[k])}
+    const earn=900/secs(st.A)*secs(st.B);
+    document.getElementById("pv").innerHTML="A 15 minute session earns <b>"+fmt(earn)+"</b>.";
+  }
+  function build(k){
+    const lane=document.getElementById("l"+k);
+    let h='<div class="pad"></div>';for(let i=1;i<=60;i++)h+='<div data-v="'+i+'">'+i+'</div>';h+='<div class="pad"></div>';
+    lane.innerHTML=h;
+    const items=[...lane.querySelectorAll("[data-v]")];
+    function mark(){const i=Math.max(0,Math.min(59,Math.round(lane.scrollTop/ROW)));
+      items.forEach((d,j)=>d.classList.toggle("on",j===i));
+      if(st[k].v!==i+1){st[k].v=i+1;render()}}
+    lane.querySelectorAll("div").forEach(d=>d.style.height=ROW+"px");
+    lane.querySelectorAll("div").forEach(d=>d.style.lineHeight=ROW+"px");
+    requestAnimationFrame(()=>{lane.scrollTop=(st[k].v-1)*ROW;mark()});
+    lane.addEventListener("scroll",mark,{passive:true});
+    lane.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();lane.scrollBy({top:e.key==="ArrowDown"?ROW:-ROW,behavior:"smooth"})}});
+    const btn=document.getElementById("u"+k);
+    btn.addEventListener("click",e=>{
+      e.stopPropagation();closeMenus();
+      const m=document.createElement("div");m.className="menu";m.setAttribute("role","menu");
+      m.innerHTML=units.map(u=>'<button role="menuitemradio" aria-checked="'+(u===st[k].u)+'" data-u="'+u+'">'+u+'</button>').join("");
+      btn.parentNode.appendChild(m);btn.setAttribute("aria-expanded","true");
+      m.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;st[k].u=b.dataset.u;closeMenus();render()});
+    });
+  }
+  function closeMenus(){document.querySelectorAll(".menu").forEach(m=>m.remove());document.querySelectorAll(".unit").forEach(b=>b.setAttribute("aria-expanded","false"))}
+  document.addEventListener("click",closeMenus);
+  document.querySelectorAll(".wheel").forEach(w=>w.style.height=(ROW*3)+"px");
+  document.querySelectorAll(".wheel").forEach(w=>w.style.setProperty("--row",ROW+"px"));
+  build("A");build("B");render();
+}
+</script>
+</body>
+</html>

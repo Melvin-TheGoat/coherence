@@ -188,7 +188,15 @@ enum DemoCommunity {
                                                             UIColor(white: 1, alpha: 0).cgColor] as CFArray, locations: [0, 1])!
         let frames = 45, fps: Int32 = 15
         for i in 0..<frames {
-            while !input.isReadyForMoreMediaData { try? await Task.sleep(nanoseconds: 5_000_000) }
+            // A writer that failed never becomes ready again: give up rather
+            // than spin, which left Friends loading forever on a simulator
+            // whose encoder refused (2026-11-18).
+            var waits = 0
+            while !input.isReadyForMoreMediaData {
+                guard writer.status == .writing, waits < 400 else { writer.cancelWriting(); return nil }
+                waits += 1
+                try? await Task.sleep(nanoseconds: 5_000_000)
+            }
             var buffer: CVPixelBuffer?
             guard let pool = adaptor.pixelBufferPool,
                   CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess,

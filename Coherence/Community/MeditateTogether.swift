@@ -520,7 +520,7 @@ struct GoalDetailView: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .refreshable { await model.refresh() }
+            .modifier(ValleyRefreshable(top: proxy.safeAreaInsets.top) { await model.refresh() })
             .ignoresSafeArea(edges: .top)
             .modifier(NoTopEdgeHaze())
         }

@@ -9148,3 +9148,47 @@ edges), and a pale FRINGE on soft edges.
   were drawn on their pastel, never cut, and have no paper.
 - **Any new cut-out goes through `paper_check check` before it ships**, and
   a chest patch's flags are its feathered mask crossing the paws, not paper.
+
+## EARN SCREEN TIME (2026-12-27, Melvin; `mockups/earn-reasons.html`)
+
+Meditating earns time on held apps. "For every [5] [minutes] of meditation,
+get [1] [hour] of screen time": two iOS wheels, a unit is a tap. Default 5
+min = 1 h. "Reasons to meditate" (stats, quotes, your why), the other half of
+that mockup, is approved but PUT ASIDE; do not build it without being asked.
+
+- **It is a choice in the blocker editor (`BlockWhen.earn`), stored as
+  `Blocker.earn: EarnRate?`.** Rules, words and tests: `EarnTime.swift`,
+  `EarnTimeTests`. Melvin's picks: no daily limit by default (an optional "Up
+  to"), it sits beside Mindful day rather than replacing "one session opens
+  the day", it starts from zero at midnight, and **onboarding does not offer
+  it** (`BlockWhen.clockChoices`) until it has run on our phones for a week.
+  Its name is "Earn screen time", never anything jokey ("earn my scroll").
+- **Earned** = the deal times today's sessions (`BlockState.credits`, one list
+  for every Earn blocker). Sessions typed in by hand earn nothing. A session
+  counts for the day it ENDED.
+- **Used** comes from Screen Time as steps passed, never a number: about 100
+  thresholds on one all-day activity (`BlockRules.earnSteps`), so apps close
+  within 5 minutes of running out (15 past four hours), never early. Changing
+  the deal never re-registers; changing the apps does, and `EarnCount` carries
+  the minutes already used across it. `includesPastActivity` is FALSE on
+  purpose: with it, a morning of use before setting this up would count
+  against time not yet earned.
+- **A step that could not have happened is refused** (`recordUse`): Apple's
+  thresholds misfire on iOS 26, and a false one takes back earned time.
+- The shield names the deal only when every blocker holding that app is an
+  Earn one (`BlockShieldWords.earnWords`).
+- **UNVERIFIED ON A PHONE**: whether Screen Time takes ~100 steps on one
+  activity (a refusal falls back to a shorter ladder), and how accurate they
+  are over a day. The simulator cannot answer either.
+- DEBUG: `PREVIEW_BLOCK=earn|earnheld`, `PREVIEW_BLOCKER=earn` (the editor),
+  `PREVIEW_GUIDE=1`.
+
+**Fixed the same day:** "Couldn't reach iCloud. Operation ... was cancelled":
+SwiftUI cancels `.refreshable` when the page redraws, so the refresh now runs
+on its own task, a cancellation is never an alert, and iCloud's own error text
+is never shown (`CommunityModel.plain` returns nil for "say nothing"). Pulling
+a page down showed grass above the sky: `fadesIntoMeadow` now draws sky above
+every band. `StatusBarScrim` thresholds on Block, the guide and the results
+were too early, putting green over blue mid-scroll. The guide shows the form
+the person wears. The tab bar ignores the keyboard. **Otto's Block screens,
+the are-you-sure screen and the founders' note still always draw the sloth.**

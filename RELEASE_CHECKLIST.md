@@ -6,6 +6,20 @@ Claude session asked to submit must go through it with you first.
 
 Tick an item by moving it to DONE with the date. Never delete a line.
 
+## OPEN for the build with Earn screen time (after 1.5)
+
+- [ ] **On a phone, before anything else:** make an Earn blocker with a deal
+      of 1 minute = 2 minutes. The apps are held; meditate a minute; they
+      open; use one for 2 to 3 minutes; the shield comes back and says what
+      was earned. Then the default deal over a normal day: "used" on the Block
+      tab should track Screen Time in Settings to about 5 minutes.
+- [ ] On a phone: midnight holds the apps again; "Not now" opens and closes
+      them; the console never says "the full earn ladder was refused".
+- [ ] On a phone: pull Friends down. The spinner shows below the island, no
+      iCloud alert, and sky continues above the page.
+- [ ] Bump `MARKETING_VERSION` past 1.5. What's New and the description
+      mention earning screen time; the review notes say where to find it.
+
 ## NEXT RELEASE: 1.1 (Friends, Block and the Shop)
 
 **Added 2026-09-23, App Review prep pass.** This section is the ORDER the

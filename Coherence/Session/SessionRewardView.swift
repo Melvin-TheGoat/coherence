@@ -23,6 +23,8 @@ struct SessionReward: Identifiable, Equatable {
     /// The friends whose week this session finished (2026-10-27): "Week
     /// done with Aziz". `points` already carries their 50 each.
     var weekDoneWith: [String] = []
+    /// Screen time this session earned, in seconds (`EarnTime.swift`).
+    var screenTimeEarned = 0
 
     /// A 40 second session still says 1. Floored, like the points (one per whole minute) and every other minute count.
     var minutes: Int { max(1, seconds / 60) }
@@ -283,6 +285,12 @@ struct SessionRewardView: View {
                         tile(2, coin: true, value: "+\(pointsShown)", label: "Points")
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { tileFrame = $0 }
                     }
+                }
+                if reward.screenTimeEarned > 0 {
+                    EarnedTimeRow(seconds: reward.screenTimeEarned)
+                        .opacity(glowIn ? 1 : 0)
+                        .offset(y: glowIn ? 0 : 16)
+                        .padding(.bottom, 4)
                 }
                 glowBar
                 Button(action: close) { Text("Continue") }

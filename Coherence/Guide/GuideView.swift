@@ -27,6 +27,7 @@ struct GuideView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Query private var reflections: [SessionReflection]
+    @ObservedObject private var companions = CompanionStore.shared
 
     var body: some View {
         NavigationStack {
@@ -58,7 +59,7 @@ struct GuideView: View {
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
             // White status bar over cream cards at night (2026-09-29).
-            .modifier(StatusBarScrim(height: 60, threshold: 60))
+            .modifier(StatusBarScrim(height: 60, threshold: 152))
             .modifier(NoTopEdgeHaze())
             .background(GuideGround.meadow.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
@@ -97,7 +98,7 @@ struct GuideView: View {
                         .padding(.top, 10)
                     // 118 rather than taller: in the sheet the Done button
                     // sits top right, and at 132 it landed on his head.
-                    Image(OttoPose.asking.asset)
+                    Image(guideAsset)
                         .resizable()
                         .scaledToFit()
                         .frame(height: 118)
@@ -106,6 +107,15 @@ struct GuideView: View {
                 .padding(.trailing, 16)
                 .padding(.bottom, 4)
             }
+    }
+
+    /// Whichever animal is meditating with this person (Melvin, 2026-12-27:
+    /// "otto the sloth is in the guide by default, make it match whichever
+    /// animal the user has"). The sloth keeps his clipboard, the one pose the
+    /// other forms have no drawing of.
+    private var guideAsset: String {
+        let form = companions.effective
+        return form == .otto ? OttoPose.asking.asset : form.stillName(stage: OttoAura.Stage.steady.rawValue)
     }
 
     /// The level, said out loud instead of drawn as a rail. Three headings
@@ -324,7 +334,7 @@ struct MethodDetailView: View {
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
             // White status bar over cream cards at night (2026-09-29).
-            .modifier(StatusBarScrim(height: 60, threshold: 60))
+            .modifier(StatusBarScrim(height: 60, threshold: 136))
             .modifier(NoTopEdgeHaze())
             // **An inset, not a ZStack.** Floated in a ZStack, Begin sat
             // behind the tab bar whenever the guide is a tab (the App Store
